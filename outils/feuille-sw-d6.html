@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feuille de personnage Star Wars D6</title>
+<style>
+:root{--ink:#111;--muted:#666;--line:#222;--accent:#f5c400;--bad:#c0392b;--ok:#1e7a3c;--bg:#e9e9ec;--paper:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:12px}
+.bar{position:sticky;top:0;z-index:5;background:#111;color:#fff;border-radius:10px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-bottom:12px;font-size:13px}
+.bar b{color:var(--accent)}
+.bar .sp{flex:1}
+.pill{padding:2px 8px;border-radius:99px;background:#2a2a2a;white-space:nowrap}
+.pill.ok{background:var(--ok)} .pill.over{background:var(--bad)}
+button{font:inherit;font-size:13px;border:1px solid #888;background:#fff;border-radius:8px;padding:4px 10px;cursor:pointer}
+.bar button{background:#2a2a2a;color:#fff;border-color:#555}
+.sheet{background:var(--paper);border:2px solid var(--line);border-radius:6px;padding:16px}
+h1{margin:0;font-size:22px}
+.head{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start}
+.logo{font-weight:900;letter-spacing:1px;font-size:26px;line-height:.9;text-align:center;color:var(--accent);background:#111;border-radius:8px;padding:8px 14px;text-shadow:0 0 1px #000}
+.logo small{display:block;font-size:11px;color:#fff;letter-spacing:3px;font-weight:600;margin-top:2px}
+.f{display:flex;flex-direction:column;gap:1px;min-width:0}
+.f>span,.lbl{font-size:12px;color:var(--muted)}
+input[type=text],input[type=number],select,textarea{font:inherit;border:0;border-bottom:1px solid var(--line);background:transparent;padding:3px 2px;width:100%;border-radius:0;color:var(--ink)}
+textarea{border:1px solid #bbb;border-radius:4px;padding:6px;resize:vertical;min-height:90px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:grid;gap:10px;margin-top:8px}
+.r2{grid-template-columns:1fr 1fr}.r4{grid-template-columns:repeat(4,1fr)}
+.main{display:grid;grid-template-columns:1fr;gap:0;margin-top:14px;border-top:3px solid var(--line)}
+.left{padding:12px 0 0}
+.right{padding:12px 0 0;border-top:2px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.right .wide{grid-column:1/-1}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
+.attr{margin-bottom:14px}
+.attr h3{margin:0 0 4px;font-size:15px;letter-spacing:.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:2px solid var(--line);padding-bottom:3px}
+.dice{display:inline-flex;align-items:center;gap:2px;font-weight:600;white-space:nowrap}
+.dice input{width:30px;text-align:center;border:1px solid #999;border-radius:4px;padding:2px 0;-moz-appearance:textfield}
+.dice input::-webkit-outer-spin-button,.dice input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.dice select{width:40px;border:1px solid #999;border-radius:4px;padding:2px 0}
+.sk{display:grid;grid-template-columns:minmax(0,1fr) auto 46px;align-items:center;gap:4px;padding:2px 0;border-bottom:1px dotted #bbb;font-size:14px}
+.sk .tot{text-align:right;font-weight:700}
+.sk.warn .dice input,.sk.warn .dice select{border-color:var(--bad);background:#fdecea}
+.sk input.nm{border-bottom:1px dashed #aaa}
+.colhead{display:grid;grid-template-columns:minmax(0,1fr) auto 46px;font-size:11px;color:var(--muted);gap:4px}
+.colhead span:nth-child(2){padding-right:64px}.colhead span:last-child{text-align:right}
+.add{font-size:12px;padding:1px 8px;margin-top:3px;border-style:dashed}
+.rm{border:0;background:none;color:var(--bad);padding:0 4px;font-size:16px}
+.note{font-size:12px;color:var(--bad);min-height:16px}
+.eq{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}
+.sec{margin-bottom:14px}.sec h4{margin:0 0 4px;font-size:15px}
+.circles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;text-align:center;font-size:12px}
+.circ{width:64px;height:64px;border:2px solid var(--line);border-radius:50%;margin:0 auto 4px;display:flex;align-items:center;justify-content:center}
+.circ input,.circ select{border:0;text-align:center;font-size:20px;font-weight:700;width:50px;padding:0}
+.circ select{font-size:11px;width:56px;appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center}
+details{margin-top:12px;background:#fff;border-radius:10px;padding:8px 12px;font-size:13px}
+details summary{cursor:pointer;font-weight:600}
+details ul{margin:6px 0 2px;padding-left:18px}
+.io textarea{min-height:70px;font:12px/1.3 ui-monospace,monospace;width:100%}
+.io{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.io .btns{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:720px){
+ .right{grid-template-columns:1fr}
+ .cols{grid-template-columns:1fr}.r4{grid-template-columns:1fr 1fr}.head{grid-template-columns:1fr}.logo{display:none}
+ .sheet{padding:12px}
+}
+@media print{
+ body{background:#fff}.bar,details,.io,.add,.rm{display:none!important}.wrap{padding:0;max-width:none}
+ .sheet{border:0;padding:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="bar" id="bar">
+  <b>SW D6</b>
+  <span class="pill" id="pAttr">Attributs : –</span>
+  <span class="pill" id="pSkill">Compétences : –</span>
+  <span class="sp"></span>
+  <button id="bPrint">Imprimer / PDF</button>
+  <span id="saved" style="color:#aaa">Sauvegarde auto</span>
+</div>
+
+<div class="sheet">
+  <div class="head">
+    <div>
+      <label class="f"><span style="font-size:22px;font-weight:700;color:var(--ink)">Type de personnage</span><input type="text" data-k="type" placeholder="Ex. Mécano, ex-docker, pilote de fonceur…"></label>
+      <div class="row r2">
+        <label class="f"><span>Nom du personnage</span><input type="text" data-k="nom"></label>
+        <label class="f"><span>Nom du joueur</span><input type="text" data-k="joueur"></label>
+      </div>
+      <div class="row r4">
+        <label class="f"><span>Taille</span><input type="text" data-k="taille"></label>
+        <label class="f"><span>Poids</span><input type="text" data-k="poids"></label>
+        <label class="f"><span>Sexe</span><input type="text" data-k="sexe"></label>
+        <label class="f"><span>Âge</span><input type="text" data-k="age"></label>
+      </div>
+      <div class="row r2">
+        <label class="f"><span>Race</span>
+          <select data-k="race" id="race"><option value="h">Humain (2D à 4D / attribut)</option><option value="e">Extra-terrestre (1D à 5D / attribut)</option></select></label>
+        <label class="f"><span>Espèce (si extra-terrestre)</span><input type="text" data-k="espece"></label>
+      </div>
+    </div>
+    <div class="logo">STAR<br>WARS<small>D6</small></div>
+  </div>
+  <label class="f" style="margin-top:8px"><span>Description physique</span><textarea data-k="desc" rows="2" style="min-height:48px"></textarea></label>
+
+  <div class="main">
+    <div class="left">
+      <div id="attrs"></div>
+      <div class="attr" id="force">
+        <h3>FORCE <span class="lbl">(non jouable ici)</span></h3>
+        <div id="forceRows"></div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="sec wide"><h4>Équipement</h4><div class="eq" id="eq"></div></div>
+      <div class="sec"><h4>Présentation</h4><textarea data-k="pres" rows="7"></textarea></div>
+      <div class="sec"><h4>Personnalité</h4><textarea data-k="perso" rows="6"></textarea></div>
+      <div class="sec"><h4>Citation typique</h4><input type="text" data-k="citation" placeholder="« Cela ne me dit rien qui vaille… »"></div>
+      <div class="sec wide"><h4>Relations avec les autres personnages</h4><textarea data-k="rel" rows="4"></textarea></div>
+    </div>
+  </div>
+
+  <div class="circles">
+    <div><div class="circ"><input type="number" min="0" data-k="pf"></div>Points de Force</div>
+    <div><div class="circ"><input type="number" min="0" data-k="pco"></div>Points du Côté Obscur</div>
+    <div><div class="circ"><select data-k="blessure"><option value="">–</option><option>Indemne</option><option>Étourdi</option><option>Blessé</option><option>Grav. blessé</option><option>Incapacité</option><option>Mort. blessé</option><option>Mort</option></select></div>Niveau de Blessure</div>
+    <div><div class="circ"><input type="number" min="0" data-k="pcomp"></div>Points de Compétence</div>
+  </div>
+</div>
+
+<details>
+  <summary>Rappel des règles du MJ</summary>
+  <ul>
+    <li>18D à répartir dans les 6 attributs. Humain : 2D à 4D chacun. Extra-terrestre : 1D à 5D, avec un seul attribut à 5D et un seul à 1D maximum.</li>
+    <li>10D à répartir dans les compétences (campagne en cours), +2D maximum par compétence. Les compétences partent de la valeur de leur attribut.</li>
+    <li>Les pips : +1 et +2 valent un tiers de dé chacun. 3 pips = 1D.</li>
+    <li>Pas de Jedi ni de droïde.</li>
+  </ul>
+</details>
+
+<details>
+  <summary>Sauvegarde / transfert</summary>
+  <div class="io">
+    <span class="lbl">Ta feuille se sauvegarde automatiquement dans ce navigateur. Pour la conserver ailleurs ou la changer d'appareil, copie ce code, puis colle-le plus tard ici.</span>
+    <textarea id="io" spellcheck="false"></textarea>
+    <div class="btns">
+      <button id="bExport">Copier le code</button>
+      <button id="bImport">Charger le code collé</button>
+      <button id="bReset">Tout effacer</button>
+    </div>
+    <span class="lbl" id="ioMsg"></span>
+  </div>
+</details>
+</div>
+
+<script>
+(function(){
+  var ATTRS=[
+    {id:'dex',name:'DEXTÉRITÉ',sk:['Armes blanches','Armes lourdes','Blaster','Esquive','Grenade','Parade arme blanche','Parade mains nues']},
+    {id:'sav',name:'SAVOIR',sk:['Bureaucratie','Cultures','Illégalité','Langages','Races extra-terrestres','Survie','Systèmes planétaires','Technologie']},
+    {id:'mec',name:'MÉCANIQUE',sk:['Astrogation','Canons de vaisseau','Écrans de vaisseau','Équitation','Pilotage de vaisseau','Répulseurs']},
+    {id:'per',name:'PERCEPTION',sk:['Commandement','Dissimulation-Discrétion','Escroquerie','Jeu','Marchandage','Recherche']},
+    {id:'vig',name:'VIGUEUR',sk:['Combat mains nues','Escalade-Saut','Levage','Natation','Résistance']},
+    {id:'tec',name:'TECHNIQUE',sk:['Démolition','Médecine','Prog.-Rép. droïde','Prog.-Rép. ordinateur','Rép. répulseurs','Rép. vaisseau','Sécurité']}
+  ];
+  var FORCE=['Contrôle','Sens','Altération'];
+  var STORE='swd6-standalone-blank';
+  var DEFAULT={};
+  var state={};
+
+  function $(s,r){return (r||document).querySelector(s)}
+  function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
+  function pips(k){var d=parseInt(state[k+'.d'],10)||0,p=parseInt(state[k+'.p'],10)||0;return d*3+p}
+  function fmt(n){var d=Math.floor(n/3),r=n%3;return d+'D'+(r?'+'+r:'')}
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
+
+  function dice(k){
+    return '<span class="dice"><input type="number" min="0" max="12" inputmode="numeric" data-k="'+k+'.d" aria-label="dés"><span>D</span><span>+</span>'+
+      '<select data-k="'+k+'.p" aria-label="bonus"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></span>';
+  }
+  function skillRow(attr,key,label,custom){
+    var nm=custom?'<input type="text" class="nm" data-k="'+key+'.nm" placeholder="Compétence…">':'<span>'+esc(label)+'</span>';
+    var rm=custom?'<button class="rm" data-rm="'+key+'" data-attr="'+attr+'" title="Retirer">×</button>':'';
+    return '<div class="sk" data-sk="'+key+'" data-attr="'+attr+'"><span style="display:flex;gap:2px;align-items:center;min-width:0">'+nm+rm+'</span>'+dice(key)+'<span class="tot"></span></div>';
+  }
+
+  function build(){
+    var h='';
+    ATTRS.forEach(function(a){
+      h+='<div class="attr" data-a="'+a.id+'"><h3><span>'+a.name+'</span>'+dice('a_'+a.id)+'</h3>';
+      h+='<div class="colhead"><span></span><span>bonus compét.</span><span>total</span></div>';
+      a.sk.forEach(function(s,i){h+=skillRow(a.id,'s_'+a.id+'_'+i,s,false)});
+      h+='<div class="customs" id="c_'+a.id+'"></div>';
+      h+='<button class="add" data-add="'+a.id+'">+ compétence</button></div>';
+    });
+    $('#attrs').innerHTML='<div class="cols"><div>'+groupHtml(h,['dex','sav','mec'])+'</div><div>'+groupHtml(h,['per','vig','tec'])+'</div></div>';
+    var fh='';FORCE.forEach(function(f,i){fh+='<div class="sk" style="grid-template-columns:1fr auto"><span>'+f+'</span>'+dice('f_'+i)+'</div>'});
+    $('#forceRows').innerHTML=fh;
+    var e='';for(var i=0;i<12;i++)e+='<input type="text" data-k="eq'+i+'" aria-label="équipement '+(i+1)+'">';
+    $('#eq').innerHTML=e;
+  }
+  function groupHtml(all,ids){
+    var tmp=document.createElement('div');tmp.innerHTML=all;
+    return ids.map(function(id){return $('[data-a="'+id+'"]',tmp).outerHTML}).join('');
+  }
+
+  function addCustom(attr,key){
+    var list=state['custom_'+attr]||[];
+    if(!key){key='x_'+attr+'_'+Date.now().toString(36);list.push(key);state['custom_'+attr]=list}
+    var box=$('#c_'+attr);
+    var wrap=document.createElement('div');wrap.innerHTML=skillRow(attr,key,'',true);
+    box.appendChild(wrap.firstChild);
+    var el=$('[data-sk="'+key+'"]');
+    $$('[data-k]',el).forEach(bindInput);
+    return el;
+  }
+
+  function bindInput(el){
+    var k=el.getAttribute('data-k');
+    if(state[k]!==undefined)el.value=state[k];
+    else if(el.tagName==='SELECT'&&k.slice(-2)==='.p')el.value='0';
+    el.addEventListener('input',function(){state[k]=el.value;update();save()});
+    el.addEventListener('change',function(){state[k]=el.value;update();save()});
+  }
+
+  function update(){
+    var human=(state.race||'h')==='h';
+    var aTot=0,sTot=0,msgs=[];
+    var n5=0,n1=0;
+    ATTRS.forEach(function(a){
+      var base=pips('a_'+a.id);aTot+=base;
+      var d=base/3;
+      var box=$('[data-a="'+a.id+'"]');
+      var bad=false;
+      if(base>0){
+        if(human&&(d<2||d>4))bad=true;
+        if(!human&&(d<1||d>5))bad=true;
+        if(!human){if(base>=15&&base<=15)n5++;if(base===3)n1++}
+      }
+      $('h3 .dice',box).style.color=bad?'var(--bad)':'';
+      $$('.sk',box).forEach(function(row){
+        var k=row.getAttribute('data-sk');var b=pips(k);sTot+=b;
+        $('.tot',row).textContent=base||b?fmt(base+b):'';
+        row.classList.toggle('warn',b>6);
+      });
+    });
+    if(aTot>0){
+      ATTRS.forEach(function(a){
+        var base=pips('a_'+a.id);
+        if(base>0){
+          if(human&&(base<6||base>12))msgs.push(a.name+' hors de 2D–4D (humain)');
+          if(!human&&(base<3||base>15))msgs.push(a.name+' hors de 1D–5D');
+        }
+      });
+      if(!human&&n5>1)msgs.push('un seul attribut à 5D');
+      if(!human&&n1>1)msgs.push('un seul attribut à 1D');
+    }
+    var sk=$$('.sk[data-sk]').filter(function(r){return r.classList.contains('warn')});
+    if(sk.length)msgs.push('compétence augmentée de plus de 2D');
+    setPill('#pAttr','Attributs',aTot,54,msgs);
+    setPill('#pSkill','Compétences',sTot,30,[]);
+  }
+  function setPill(sel,label,used,max,msgs){
+    var el=$(sel),left=max-used;
+    var txt=label+' : '+fmt(used)+' / '+fmt(max);
+    if(left>0)txt+=' (reste '+fmt(left)+')';
+    else if(left<0)txt+=' (+'+fmt(-left)+' en trop)';
+    if(msgs.length)txt+=' ⚠ '+msgs.join(', ');
+    el.textContent=txt;
+    el.className='pill '+(left<0||msgs.length?'over':(left===0&&used>0?'ok':''));
+  }
+
+  var timer;
+  function save(){
+    try{localStorage.setItem(STORE,JSON.stringify(state));flash('Sauvegardé')}catch(e){flash('Sauvegarde locale indisponible')}
+  }
+  function flash(t){var s=$('#saved');s.textContent=t;clearTimeout(timer);timer=setTimeout(function(){s.textContent='Sauvegarde auto'},1200)}
+  function load(){
+    var r=null;try{r=localStorage.getItem(STORE)}catch(e){}
+    try{state=r?(JSON.parse(r)||{}):JSON.parse(JSON.stringify(DEFAULT))}catch(e){state={}}
+  }
+  function render(){
+    build();
+    ATTRS.forEach(function(a){(state['custom_'+a.id]||[]).forEach(function(k){addCustom(a.id,k)})});
+    $$('[data-k]').forEach(function(el){
+      if(el.closest('[data-sk^="x_"]'))return;
+      bindInput(el);
+    });
+    update();
+  }
+
+  document.addEventListener('click',function(ev){
+    var t=ev.target;
+    if(t.getAttribute('data-add')){addCustom(t.getAttribute('data-add'));save();var inp=$$('#c_'+t.getAttribute('data-add')+' .nm');inp[inp.length-1].focus();update()}
+    if(t.getAttribute('data-rm')){
+      var key=t.getAttribute('data-rm'),a=t.getAttribute('data-attr');
+      state['custom_'+a]=(state['custom_'+a]||[]).filter(function(x){return x!==key});
+      Object.keys(state).forEach(function(k){if(k.indexOf(key+'.')===0)delete state[k]});
+      $('[data-sk="'+key+'"]').remove();update();save();
+    }
+  });
+
+  var io=$('#io'),msg=$('#ioMsg');
+  $('#bExport').onclick=function(){
+    io.value=JSON.stringify(state);io.select();
+    var ok=false;try{navigator.clipboard.writeText(io.value).then(function(){msg.textContent='Code copié.'},function(){msg.textContent='Sélectionne le code et copie-le à la main.'});ok=true}catch(e){}
+    if(!ok)msg.textContent='Sélectionne le code et copie-le à la main.';
+  };
+  $('#bImport').onclick=function(){
+    try{var o=JSON.parse(io.value);if(!o||typeof o!=='object')throw 0;state=o;save();$$('[data-k]').forEach(function(e){e.value=e.tagName==='SELECT'?(e.id==='race'?'h':e.options[0].value):''});$('#attrs').innerHTML='';render();msg.textContent='Feuille chargée.'}
+    catch(e){msg.textContent='Code invalide.'}
+  };
+  var armed=false;
+  $('#bReset').onclick=function(){
+    var b=$('#bReset');
+    if(!armed){armed=true;b.textContent='Confirmer l’effacement';setTimeout(function(){armed=false;b.textContent='Tout effacer'},4000);return}
+    armed=false;b.textContent='Tout effacer';state={};save();location.reload();
+  };
+
+  var pb=$('#bPrint');if(pb)pb.onclick=function(){try{window.print()}catch(e){}};
+  load();render();
+})();
+</script>
+</body>
+</html>

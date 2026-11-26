@@ -71,6 +71,12 @@
     "icone": "⚙️",
     "categorie": "Outils"
   },
+  "feuille-sw-d6.html": {
+    "titre": "Feuille de personnage Star Wars D6",
+    "description": "Feuille de personnage à remplir : attributs, compétences avec calcul des totaux, contrôle des points à répartir, équipement. Sauvegarde auto, export par code, impression PDF.",
+    "icone": "📜",
+    "categorie": "Jeux"
+  },
   "Legion-Junior/index.html": {
     "titre": "Légion Junior",
     "description": "Star Wars: Legion en version enfants (8 ans et +) : livret de règles imprimable et banc d'essai jouable contre l'ordinateur.",
