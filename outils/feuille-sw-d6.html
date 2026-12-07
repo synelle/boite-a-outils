@@ -49,11 +49,22 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .rm{border:0;background:none;color:var(--bad);padding:0 4px;font-size:16px}
 .note{font-size:12px;color:var(--bad);min-height:16px}
 .eq{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}
+.eq textarea{border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:0;padding:3px 2px;resize:none;overflow:hidden;field-sizing:content}
 .sec{margin-bottom:14px}.sec h4{margin:0 0 4px;font-size:15px}
 .circles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;text-align:center;font-size:12px}
 .circ{width:64px;height:64px;border:2px solid var(--line);border-radius:50%;margin:0 auto 4px;display:flex;align-items:center;justify-content:center}
 .circ input,.circ select{border:0;text-align:center;font-size:20px;font-weight:700;width:50px;padding:0}
 .circ select{font-size:11px;width:56px;appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center}
+.prog{background:#fff;border-radius:10px;padding:8px 12px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px}
+.prog label{display:flex;gap:6px;align-items:center}
+.prog input[type=number]{width:54px;border:1px solid #999;border-radius:4px;text-align:center}
+.prog select{width:auto;border:1px solid #999;border-radius:4px;padding:3px}
+.prog .avail{font-weight:800;font-size:16px}
+.xpb{display:none;gap:2px}
+.xp-on .xpb{display:inline-flex}
+.xpb button{padding:0 6px;font-size:13px;line-height:20px;min-width:26px}
+.xp-on .sk{grid-template-columns:minmax(0,1fr) auto auto 46px}
+.sk .tot.g{color:var(--ok)}
 details{margin-top:12px;background:#fff;border-radius:10px;padding:8px 12px;font-size:13px}
 details summary{cursor:pointer;font-weight:600}
 details ul{margin:6px 0 2px;padding-left:18px}
@@ -65,11 +76,11 @@ details ul{margin:6px 0 2px;padding-left:18px}
  .cols{grid-template-columns:1fr}.r4{grid-template-columns:1fr 1fr}.head{grid-template-columns:1fr}.logo{display:none}
  .sheet{padding:12px}
 }
-@page{size:A4 portrait;margin:8mm}
+@page{size:A4 portrait;margin:6mm}
 @media print{
  html,body{background:#fff}
  body{font-size:9pt;line-height:1.25;-webkit-print-color-adjust:exact;print-color-adjust:exact}
- .bar,details,.io,.add,.rm,.colhead{display:none!important}
+ .bar,.prog,.xpb,details,.io,.add,.rm,.colhead{display:none!important}
  .wrap{padding:0;max-width:none}
  .sheet{border:0;border-radius:0;padding:0;break-inside:avoid;page-break-inside:avoid}
  input[type=text],input[type=number],select,textarea{font-size:9pt;color:#000;border-bottom:.5pt solid #000}
@@ -78,29 +89,31 @@ details ul{margin:6px 0 2px;padding-left:18px}
  .f>span[style]{font-size:13pt!important}
  .head{gap:4mm}.row{gap:3mm;margin-top:1.5mm}
  .logo{font-size:20pt;padding:3mm 5mm}.logo small{font-size:7pt}
- textarea{border:.5pt solid #777;resize:none;padding:1mm 1.5mm;font-size:8.5pt;overflow:hidden;min-height:0;field-sizing:content}
+ textarea{border:.5pt solid #777;resize:none;padding:.8mm 1.5mm;font-size:8pt;overflow:hidden;min-height:0;field-sizing:content}
  [data-k=desc]{min-height:11mm}
  .main{grid-template-columns:1.8fr 1fr;margin-top:3mm;border-top:2pt solid #000}
  .left{padding:2mm 3mm 0 0;border-right:1.5pt solid #000}
  .right{display:flex;flex-direction:column;padding:2mm 0 0 3mm;border-top:0;gap:0}
- .right .sec{margin-bottom:2.5mm}.sec h4{font-size:9.5pt;margin-bottom:1mm}
+ .right .sec{margin-bottom:1.8mm}.sec h4{font-size:9.5pt;margin-bottom:1mm}
  .eq{grid-template-columns:1fr;gap:0}
- .eq input{padding:1mm 1mm 0;font-size:8.5pt}
- .eq input:nth-child(n+7):placeholder-shown{display:none}
- [data-k=pres]{min-height:50mm}[data-k=perso]{min-height:32mm}[data-k=rel]{min-height:20mm}
+ .eq textarea{border:0;border-bottom:.5pt solid #000;min-height:0;padding:1mm 1mm 0;font-size:8.5pt}
+ .eq textarea:nth-child(n+8):placeholder-shown{display:none}
+ [data-k=pres]{min-height:42mm}[data-k=perso]{min-height:26mm}[data-k=rel]{min-height:18mm}
  #attrs .cols{grid-template-columns:1fr 1fr;gap:0 4mm}
  .attr{margin-bottom:2.5mm}
  .attr h3{font-size:9.5pt;margin:0 0 1mm;padding-bottom:.5mm;border-bottom:1.5pt solid #000}
  .dice input{width:8mm;border:.5pt solid #000;font-size:9pt}.dice select{width:9mm;border:.5pt solid #000}
  .sk{grid-template-columns:minmax(0,1fr) 13mm;padding:.5mm 0;font-size:8.5pt;border-bottom:0}
  .sk[data-sk] .dice{display:none}
+ .xp-on .sk{grid-template-columns:minmax(0,1fr) 13mm}
+ .sk .tot.g{color:#000}
  .sk .tot{border-bottom:.5pt solid #000;min-height:4mm;font-size:9pt}
  .sk input.nm{border-bottom:.5pt solid #777}
  #forceRows{display:flex;gap:4mm}#forceRows .sk{flex:1;grid-template-columns:1fr auto;border-bottom:0}
  #force h3 .lbl{display:none}
  .circles{margin-top:3mm;font-size:8pt}
 .circ input,.circ select{border:0!important}
- .circ{width:17mm;height:17mm}.circ input,.circ select{font-size:12pt;width:13mm}.circ select{font-size:7pt}
+ .circ{width:15mm;height:15mm}.circ input,.circ select{font-size:12pt;width:13mm}.circ select{font-size:7pt}
 }
 </style>
 </head>
@@ -114,6 +127,15 @@ details ul{margin:6px 0 2px;padding-left:18px}
   <span class="sp"></span>
   <button id="bPrint">Imprimer / PDF</button>
   <span id="saved" style="color:#aaa">Sauvegarde auto</span>
+</div>
+
+<div class="prog" id="prog">
+  <b>Progression</b>
+  <span>Points disponibles : <span class="avail" id="avail">0</span></span>
+  <label>Gagner <input type="number" id="gain" min="1" value="6" inputmode="numeric"> pts <button id="bGain">Ajouter</button></label>
+  <label>Coût <select data-k="xprule"><option value="c">Classique (dés actuels par cran)</option><option value="p">1 point par cran</option></select></label>
+  <label>Mode <select data-k="xpmode"><option value="0">Fiche normale</option><option value="1">Progression (+ / −)</option></select></label>
+  <span class="lbl" id="xpmsg" style="min-height:16px"></span>
 </div>
 
 <div class="sheet">
@@ -218,7 +240,7 @@ details ul{margin:6px 0 2px;padding-left:18px}
   function skillRow(attr,key,label,custom){
     var nm=custom?'<input type="text" class="nm" data-k="'+key+'.nm" placeholder="Compétence…">':'<span>'+esc(label)+'</span>';
     var rm=custom?'<button class="rm" data-rm="'+key+'" data-attr="'+attr+'" title="Retirer">×</button>':'';
-    return '<div class="sk" data-sk="'+key+'" data-attr="'+attr+'"><span style="display:flex;gap:2px;align-items:center;min-width:0">'+nm+rm+'</span>'+dice(key)+'<span class="tot"></span></div>';
+    return '<div class="sk" data-sk="'+key+'" data-attr="'+attr+'"><span style="display:flex;gap:2px;align-items:center;min-width:0">'+nm+rm+'</span>'+dice(key)+'<span class="xpb"><button data-xp="'+key+'" data-dir="-1" title="Annuler un cran">\u2212</button><button data-xp="'+key+'" data-dir="1" data-plus>+</button></span><span class="tot"></span></div>';
   }
 
   function build(){
@@ -233,7 +255,7 @@ details ul{margin:6px 0 2px;padding-left:18px}
     $('#attrs').innerHTML='<div class="cols"><div>'+groupHtml(h,['dex','sav','mec'])+'</div><div>'+groupHtml(h,['per','vig','tec'])+'</div></div>';
     var fh='';FORCE.forEach(function(f,i){fh+='<div class="sk" style="grid-template-columns:1fr auto"><span>'+f+'</span>'+dice('f_'+i)+'</div>'});
     $('#forceRows').innerHTML=fh;
-    var e='';for(var i=0;i<12;i++)e+='<input type="text" placeholder=" " data-k="eq'+i+'" aria-label="équipement '+(i+1)+'">';
+    var e='';for(var i=0;i<12;i++)e+='<textarea rows="1" placeholder=" " data-k="eq'+i+'" aria-label="équipement '+(i+1)+'"></textarea>';
     $('#eq').innerHTML=e;
   }
   function groupHtml(all,ids){
@@ -260,7 +282,13 @@ details ul{margin:6px 0 2px;padding-left:18px}
     el.addEventListener('change',function(){state[k]=el.value;update();save()});
   }
 
+  function gain(k){return parseInt(state[k+'.g'],10)||0}
+  function xpCost(cur){return state.xprule==='p'?1:Math.max(1,Math.floor(cur/3))}
+  function pts(){return parseInt(state.pcomp,10)||0}
   function update(){
+    document.body.classList.toggle('xp-on',state.xpmode==='1');
+    $('#avail').textContent=pts();
+    var cc=$('[data-k="pcomp"]');if(cc&&document.activeElement!==cc&&cc.value!==String(state.pcomp==null?'':state.pcomp))cc.value=state.pcomp==null?'':state.pcomp;
     var human=(state.race||'h')==='h';
     var aTot=0,sTot=0,msgs=[];
     var n5=0,n1=0;
@@ -277,7 +305,10 @@ details ul{margin:6px 0 2px;padding-left:18px}
       $('h3 .dice',box).style.color=bad?'var(--bad)':'';
       $$('.sk',box).forEach(function(row){
         var k=row.getAttribute('data-sk');var b=pips(k);sTot+=b;
-        $('.tot',row).textContent=base||b?fmt(base+b):'';
+        var g=gain(k),cur=base+b+g,tt=$('.tot',row);
+        tt.textContent=base||b||g?fmt(cur):'';
+        tt.classList.toggle('g',g>0);
+        var pl=$('[data-plus]',row);if(pl){var c=xpCost(cur);pl.textContent='+'+c;pl.title='Monter d\u2019un cran ('+c+' pt'+(c>1?'s':'')+')'}
         row.classList.toggle('warn',b>6);
       });
     });
@@ -326,8 +357,27 @@ details ul{margin:6px 0 2px;padding-left:18px}
     update();
   }
 
+  function xpMsg(t){var m=$('#xpmsg');m.textContent=t;clearTimeout(xpMsg.t);xpMsg.t=setTimeout(function(){m.textContent=''},2500)}
   document.addEventListener('click',function(ev){
     var t=ev.target;
+    if(t.getAttribute&&t.getAttribute('data-xp')){
+      var key=t.getAttribute('data-xp'),dir=parseInt(t.getAttribute('data-dir'),10);
+      var a=$('[data-sk="'+key+'"]').getAttribute('data-attr');
+      var cur=pips('a_'+a)+pips(key)+gain(key);
+      if(dir>0){
+        var c=xpCost(cur);
+        if(pts()<c){xpMsg('Pas assez de points ('+c+' requis).');return}
+        state.pcomp=String(pts()-c);state[key+'.g']=String(gain(key)+1);
+        xpMsg('+1 cran pour '+c+' pt'+(c>1?'s':'')+'.');
+      }else{
+        if(gain(key)<1){xpMsg('Rien \u00e0 annuler ici.');return}
+        var r=xpCost(cur-1);
+        state.pcomp=String(pts()+r);state[key+'.g']=String(gain(key)-1);
+        xpMsg('Annul\u00e9 : '+r+' pt'+(r>1?'s':'')+' rendu'+(r>1?'s':'')+'.');
+      }
+      update();save();return;
+    }
+    if(t.id==='bGain'){var n=parseInt($('#gain').value,10)||0;if(n>0){state.pcomp=String(pts()+n);update();save();xpMsg('+'+n+' points.')}return}
     if(t.getAttribute('data-add')){addCustom(t.getAttribute('data-add'));save();var inp=$$('#c_'+t.getAttribute('data-add')+' .nm');inp[inp.length-1].focus();update()}
     if(t.getAttribute('data-rm')){
       var key=t.getAttribute('data-rm'),a=t.getAttribute('data-attr');
