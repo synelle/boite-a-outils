@@ -32,7 +32,7 @@ button.hi{border-color:var(--gold);color:var(--gold)}
 #here{padding:6px 10px;font-size:13px;border-top:1px solid var(--line);background:var(--panel)}
 #log{height:58px;overflow-y:auto;padding:0 10px 4px;font-size:13px;color:var(--mut);background:var(--panel)}
 #log p:first-child{color:var(--ink)}
-#acts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:var(--panel)}
+#acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:var(--panel)}
 #modal{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;justify-content:center;z-index:5}
 #sheet{background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 0 0;width:100%;max-width:520px;max-height:85%;overflow-y:auto;padding:14px 12px 20px}
 #sheet h2{font-size:18px;color:var(--gold);margin-bottom:6px}
@@ -41,6 +41,19 @@ button.hi{border-color:var(--gold);color:var(--gold)}
 .row div{flex:1}.row small{display:block;color:var(--mut)}
 .row button{min-width:78px}
 .stack{display:grid;gap:8px;margin-top:10px}
+#acts button{font-size:12px;line-height:1.25;padding:6px 2px;min-height:50px}
+#acts i{display:block;font-style:normal;font-size:17px}
+.q1{color:#8f9bff}.q2{color:#ecd75f}.ko{color:#e8705a}.ok{color:#9cc46a}
+#sheet h3{font-size:14px;color:var(--mut);margin:14px 0 6px}
+#doll{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#doll button{min-width:0;min-height:78px;padding:6px 4px;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+#doll button.vide{opacity:.6;border-style:dashed}
+#doll small,.duo small{display:block;color:var(--mut);font-size:11px}
+#corps{display:flex;gap:10px;align-items:center}
+#corps svg{width:92px;flex:none}#corps>div{flex:1;min-width:0}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:13px}
+.duo span{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0}
+.xp{height:8px;background:#000;border-radius:4px;overflow:hidden;margin:4px 0 8px}.xp s{display:block;height:100%;background:var(--gold)}
 </style>
 <div id="app">
   <div id="hud"><div id="top"></div><div id="bars"></div><div id="gear"></div></div>
@@ -79,13 +92,18 @@ const I={
  pain:{n:'Pain rassis',w:.5,food:25},baies:{n:'Baies',w:.3,food:12,water:6},champi:{n:'Champignons',w:.3,food:18,risk:.35},
  viande:{n:'Viande crue',w:1,food:20,risk:.45},grillee:{n:'Viande grillée',w:.8,food:50},
  eau_t:{n:'Outre d’eau trouble',w:1,water:40,risk:.3},eau_p:{n:'Outre d’eau bouillie',w:1,water:45},
- bandage:{n:'Bandage',w:.2,heal:12,stop:1},potion:{n:'Potion de soin',w:.5,heal:45,stop:1},
+ bandage:{n:'Bandage',w:.2,heal:12,stop:1,d:'PV +12, arrête le saignement, soigne une blessure légère'},
+ attelle:{n:'Attelle',w:.5,d:'Réduit une blessure grave (fenêtre Équipement)'},potion:{n:'Potion de soin',w:.5,heal:45,stop:1,d:'PV +45, atténue toutes les blessures'},
  torche:{n:'Torche',w:1,d:'On voit aussi loin la nuit (s’use)'},
- lance:{n:'Lance à pointe de silex',w:2,atk:8,d:'Dégâts +8'},glaive:{n:'Glaive reforgé',w:3,atk:14,d:'Dégâts +14'},
- armure:{n:'Armure de cuir',w:3,def:4,d:'Dégâts subis −4'},sac:{n:'Grand sac',w:0,d:'Capacité +12'},
+ lance:{n:'Lance à pointe de silex',w:2,atk:8,slot:'arme',d:'Dégâts +8'},glaive:{n:'Glaive reforgé',w:3,atk:14,slot:'arme',req:20,d:'Dégâts +14'},
+ armure:{n:'Armure de cuir',w:3,def:5,slot:'torse',d:'Défense du torse 5'},
+ capuche:{n:'Capuche épaisse',w:.5,def:2,slot:'tete',d:'Défense de la tête 2'},casque:{n:'Casque de fer',w:2,def:5,slot:'tete',req:18,d:'Défense de la tête 5'},
+ gants:{n:'Gants de cuir',w:.5,def:4,slot:'mains',d:'Défense des bras 4'},bottes:{n:'Bottes de cuir',w:1,def:4,slot:'pieds',d:'Défense des jambes 4'},
+ anneau:{n:'Anneau',w:.1,slot:'anneau'},amulette:{n:'Amulette',w:.1,slot:'amulette'},
+ sac:{n:'Grand sac',w:0,slot:'dos',d:'Capacité +12'},
  couchage:{n:'Couchage',w:2,d:'Sommeil réparateur, protège du froid'},
  feu_s:{n:'Parchemin de flammes',w:.1,d:'En combat : très puissant, parfois incontrôlable'},
- couteau:{n:'Couteau émoussé',w:.5,atk:3,d:'Dégâts +3'}
+ couteau:{n:'Couteau émoussé',w:.5,atk:3,slot:'arme',d:'Dégâts +3'}
 };
 /* résultat, ingrédients, feu requis */
 const RECIPES=[
@@ -93,32 +111,83 @@ const RECIPES=[
  ['torche',{bois:1,tissu:1},0],['bandage',{tissu:1,herbe:1},0],
  ['lance',{bois:2,silex:1},0],['outre',{cuir:1},0],['grillee',{viande:1},1],['eau_p',{eau_t:1},1],
  ['potion',{herbe:3,fiole:1,eau_p:1},1],['couchage',{tissu:3,cuir:1},0],
- ['sac',{cuir:2,tissu:2},0],['armure',{cuir:4},0],
+ ['attelle',{bois:2,tissu:1},0],['sac',{cuir:2,tissu:2},0],['armure',{cuir:4},0],
+ ['capuche',{tissu:3},0],['casque',{ferraille:2,cuir:1},1],['gants',{cuir:2},0],['bottes',{cuir:3},0],
  ['glaive',{ferraille:3,bois:1},1],['feu_s',{parchemin:1,cristal:1},0]
 ];
 const FOES={
- loup:{n:'Loup affamé',i:'🐺',pv:28,atk:9,loot:{viande:1,cuir:1}},
- sanglier:{n:'Sanglier',i:'🐗',pv:38,atk:11,loot:{viande:2,cuir:1}},
- brigand:{n:'Détrousseur',i:'🗡️',pv:42,atk:12,loot:{pain:1,tissu:2,ferraille:1}},
- revenant:{n:'Revenant',i:'💀',pv:52,atk:14,loot:{cristal:1,ferraille:2}}
+ loup:{n:'Loup affamé',i:'🐺',pv:28,atk:9,xp:20,drop:.1,loot:{viande:1,cuir:1}},
+ sanglier:{n:'Sanglier',i:'🐗',pv:38,atk:11,xp:28,drop:.1,loot:{viande:2,cuir:1}},
+ brigand:{n:'Détrousseur',i:'🗡️',pv:42,atk:12,xp:35,drop:.25,loot:{pain:1,tissu:2,ferraille:1}},
+ revenant:{n:'Revenant',i:'💀',pv:52,atk:14,xp:50,drop:.35,loot:{cristal:1,ferraille:2}}
 };
+/* ---------- stats, équipement, blessures : données ---------- */
+const BASE=15; // valeur de départ de chaque attribut, sans effet
+const ATTR={for:['Force','dégâts, poids porté, équipement lourd'],dex:['Dextérité','toucher, esquive, fuite'],vit:['Vitalité','PV max'],ene:['Énergie','énergie max, parchemins']};
+const SLOTS={arme:['🗡️','Arme'],tete:['🪖','Tête'],amulette:['📿','Amulette'],mains:['🧤','Gants'],torse:['🛡️','Armure'],dos:['🎒','Dos'],anneauG:['💍','Anneau G'],pieds:['🥾','Pieds'],anneauD:['💍','Anneau D']};
+/* p: chance d’être touché, s: emplacement qui protège, e: effet par niveau de blessure (légère, grave) */
+const PARTS={
+ tete:{n:'Tête',p:15,s:'tete',e:['toucher −8 %','toucher −16 %, vue réduite']},
+ torse:{n:'Torse',p:35,s:'torse',e:['PV max −8','PV max −16']},
+ brasG:{n:'Bras gauche',p:13,s:'mains',e:['ripostes −25 %','ripostes −50 %']},
+ brasD:{n:'Bras droit',p:13,s:'mains',e:['dégâts −12 %','dégâts −24 %']},
+ jambeG:{n:'Jambe gauche',p:12,s:'pieds',e:['fuite −10 %','fuite −20 %, marche +1 h']},
+ jambeD:{n:'Jambe droite',p:12,s:'pieds',e:['fuite −10 %','fuite −20 %, marche +1 h']}
+};
+/* propriétés magiques : nom, libellé, min, max */
+const AFF={for:['de l’Ours','+# Force',1,4],dex:['du Lynx','+# Dextérité',1,4],vit:['du Bœuf','+# Vitalité',1,4],ene:['du Hibou','+# Énergie',1,4],pv:['de la Vie','+# PV max',5,14],
+ def:['de la Pierre','+# défense partout',1,2],deg:['de la Rage','+# dégâts',1,4],tou:['du Faucon','+# % de toucher',3,8],vol:['de la Sangsue','# % des dégâts rendus en PV',4,8],froid:['du Brasier','Protège du froid',1,1]};
+const DROPS=[['anneau',4],['amulette',3],['gants',3],['bottes',3],['capuche',2],['casque',2],['lance',2],['armure',1],['glaive',1]];
 
 let G=null,foe=null;
 const $=id=>document.getElementById(id);
 const count=id=>G.inv[id]||0;
-const give=(id,n=1)=>{G.inv[id]=count(id)+n;if(G.inv[id]<=0)delete G.inv[id];};
-const weight=()=>Math.round(Object.entries(G.inv).reduce((s,[id,n])=>s+I[id].w*n,0)*10)/10;
-const SLOT={couteau:'arme',lance:'arme',glaive:'arme',armure:'torse',sac:'dos'};
+const item=id=>I[id]||G.gear[id]; // objet ordinaire ou objet magique unique
+const give=(id,n=1)=>{G.inv[id]=count(id)+n;if(G.inv[id]<=0){delete G.inv[id];delete G.gear[id];}};
+const wpick=a=>{let x=Math.random()*a.reduce((s,l)=>s+l[1],0);for(const[id,w]of a){x-=w;if(x<=0)return id;}return a[0][0];};
+const weight=()=>Math.round(Object.entries(G.inv).reduce((s,[id,n])=>s+item(id).w*n,0)*10)/10;
 const worn=s=>G.eq[s]&&count(G.eq[s])?G.eq[s]:null;
-const cap=()=>worn('dos')?32:20;
-const atk=()=>worn('arme')?I[worn('arme')].atk:0;
-const autoEquip=id=>{const s=SLOT[id];if(s&&(!worn(s)||(I[id].atk||0)>(I[worn(s)].atk||0)))G.eq[s]=id;};
+const bonus=m=>{let t=0;for(const s in SLOTS){const id=worn(s);if(id)t+=item(id).m?.[m]||0;}return t;};
+const stat=a=>G.st[a]+bonus(a),plus=a=>stat(a)-BASE;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const maxPV=()=>Math.max(30,100+2*plus('vit')+3*(G.lvl-1)+bonus('pv')-8*G.bl.torse);
+const maxRep=()=>100+2*plus('ene');
+const cap=()=>(worn('dos')?32:20)+Math.floor(plus('for')/2);
+const atk=()=>(worn('arme')?item(worn('arme')).atk:0)+bonus('deg');
+const power=()=>(1+.015*plus('for'))*(1-.12*G.bl.brasD);
+const hit=p=>clamp(p+.006*plus('dex')+bonus('tou')/100-.08*G.bl.tete,.2,.97);
+const foeHit=()=>clamp(.8-.006*plus('dex'),.4,.9);
+const fleeP=()=>clamp((G.rep>30?.7:.4)+.006*plus('dex')-.1*(G.bl.jambeG+G.bl.jambeD),.1,.95);
+const armor=m=>(worn(PARTS[m].s)?item(worn(PARTS[m].s)).def||0:0)+bonus('def');
+const heal=n=>{G.pv=Math.min(maxPV(),G.pv+n);};
+const need=()=>50*G.lvl;
+const slotsOf=id=>{const s=item(id).slot;return!s?[]:s==='anneau'?['anneauG','anneauD']:[s];};
+const canWear=id=>stat('for')>=(item(id).req||0);
+const isOn=id=>Object.keys(SLOTS).find(s=>G.eq[s]===id);
+const nm=id=>{const it=item(id);return it.q?`<span class="q${it.q}">${it.n}</span>`:it.n;};
+const props=id=>Object.entries(item(id).m||{}).map(([a,v])=>AFF[a][1].replace('#',v));
+function equip(id,slot){const old=isOn(id);if(old)G.eq[old]=null;G.eq[slot||slotsOf(id).find(s=>!worn(s))||slotsOf(id)[0]]=id;}
+function autoEquip(id,force){
+ const s=slotsOf(id);if(!s.length||!force&&!canWear(id))return;
+ const v=x=>(item(x).atk||0)+(item(x).def||0),free=s.find(x=>!worn(x));
+ if(free)equip(id,free);else if(!item(worn(s[0])).q&&v(id)>v(worn(s[0])))equip(id,s[0]);
+}
+function makeGear(luck){
+ const b=wpick(DROPS),q=ch(luck)?2:1,n=q===2?3+rnd(2):1+rnd(2),m={},it=I[b];let first;
+ while(Object.keys(m).length<n){const a=pick(Object.keys(AFF));if(m[a])continue;first=first||a;m[a]=AFF[a][2]+rnd(AFF[a][3]-AFF[a][2]+1);}
+ const id='g'+(G.gid=(G.gid||0)+1);
+ G.gear[id]={...it,b,q,m,n:q===2?pick(['Serment','Griffe','Étreinte','Regard','Deuil','Écho'])+' '+pick(['des Cendres','du Corbeau','de la Veuve','du Roi mort','de l’Hiver']):it.n+' '+AFF[first][0]};
+ return id;
+}
+function findGear(p,luck){if(!ch(p))return;const id=makeGear(luck);give(id);if(slotsOf(id).some(s=>!worn(s)))autoEquip(id);log(`💎 Objet trouvé : ${nm(id)}${isOn(id)?' (équipé)':''}.`);}
+function gainXP(n){G.xp+=n;while(G.xp>=need()){G.xp-=need();G.lvl++;G.pts+=5;log(`⭐ Niveau ${G.lvl} ! 5 points à répartir dans Stats.`);}}
+const fresh=()=>({st:{for:BASE,dex:BASE,vit:BASE,ene:BASE},lvl:1,xp:0,pts:0,gear:{},gid:0,bl:{tete:0,torse:0,brasG:0,brasD:0,jambeG:0,jambeD:0}});
 const tile=()=>G.map[k(G.q,G.r)];
 const night=()=>{const h=G.time%24;return h>=20||h<6;};
 const near=(t)=>DIRS.some(([a,b])=>{const x=G.map[k(G.q+a,G.r+b)];return x&&x.t===t;});
 const fire=()=>tile().fire>G.time;
 function log(m){G.log.unshift(m);G.log.length=Math.min(G.log.length,25);}
-function save(){G.foe=foe;try{localStorage.setItem(KEY,JSON.stringify(G));}catch(e){}}
+function save(){G.foe=foe;G.pv=Math.min(G.pv,maxPV());G.rep=Math.min(G.rep,maxRep());try{localStorage.setItem(KEY,JSON.stringify(G));}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.map?s:null;}catch(e){return null;}}
 function wipe(){try{localStorage.removeItem(KEY);}catch(e){}}
 
@@ -145,13 +214,13 @@ function genMap(){
 function newGame(){
  foe=null;
  G={map:genMap(),q:0,r:0,time:8,pv:100,faim:80,soif:80,rep:90,bleed:false,sig:0,torch:0,over:false,log:[],
-    inv:{couteau:1,pain:2,eau_p:2,tissu:1,silex:1},eq:{arme:'couteau'},v:2};
+    inv:{couteau:1,pain:2,eau_p:2,tissu:1,silex:1},eq:{arme:'couteau'},...fresh(),v:3};
  log('Tu te réveilles dans un camp désert, sans aucun souvenir. Au loin, on parle d’une Tour des Cendres.');
  reveal();save();close();render();
  modal('Les Terres Cendrées','<p>Le royaume a brûlé. Retrouve <b>3 fragments du Sceau</b> dans les cryptes 🪦, puis atteins la <b>Tour des Cendres</b> 🗼.</p><p>Touche une case voisine (bord doré) pour avancer. Fouille, fabrique, fais un feu, dors. La mort est définitive.</p>',[['Commencer',close,'hi']]);
 }
 function reveal(){
- let v=night()&&!G.torch?1:2;if(tile().t==='colline'&&!night())v=3;
+ let v=night()&&!G.torch?1:2;if(tile().t==='colline'&&!night())v=3;if(G.bl.tete>1)v=Math.max(1,v-1);
  for(const key in G.map){const[q,r]=key.split(',').map(Number);G.map[key].vis=dist(q,r,G.q,G.r)<=v;if(G.map[key].vis)G.map[key].seen=true;}
 }
 
@@ -183,6 +252,7 @@ function move(q,r){
  if(G.over)return;const x=G.map[k(q,r)];if(!x||dist(q,r,G.q,G.r)!==1)return;
  if(!T[x.t].h){log(x.t==='eau'?'La rivière est trop forte pour être traversée.':'La paroi est infranchissable.');return render();}
  let h=T[x.t].h;const over=weight()-cap();if(over>0){h+=2*Math.ceil(over/5);log('Surchargé, tu avances à peine.');}
+ if(G.bl.jambeG>1||G.bl.jambeD>1)h++;
  G.q=q;G.r=r;pass(h);log(`${T[x.t].n} (${h} h de marche).`);
  if(!G.torch&&count('torche')&&night()){give('torche',-1);G.torch=10;log('Tu allumes une torche.');}
  reveal();if(checkDeath())return;
@@ -199,11 +269,12 @@ function move(q,r){
 function search(){
  const x=tile(),t=T[x.t];const left=t.s-(x.n||0);if(left<=0)return;
  x.n=(x.n||0)+1;pass(2);
- const total=t.loot.reduce((s,l)=>s+l[1],0),found={};
+ const found={};
  const n=1+rnd(2)+(x.t==='ruine'||x.t==='camp'?1:0);
- for(let i=0;i<n;i++){let a=Math.random()*total;for(const[id,w]of t.loot){a-=w;if(a<=0){found[id]=(found[id]||0)+1;give(id);break;}}}
+ for(let i=0;i<n;i++){const id=wpick(t.loot);found[id]=(found[id]||0)+1;give(id);}
  log('Tu trouves : '+Object.entries(found).map(([id,c])=>I[id].n+(c>1?' ×'+c:'')).join(', ')+'.');
- if(x.t==='crypte'&&!x.sig&&G.sig<3&&(x.n>=2||ch(.5))){x.sig=true;G.sig++;log(`✨ Un fragment du Sceau ! (${G.sig}/3)`);}
+ if(x.t==='crypte'&&!x.sig&&G.sig<3&&(x.n>=2||ch(.5))){x.sig=true;G.sig++;log(`✨ Un fragment du Sceau ! (${G.sig}/3)`);gainXP(40);}
+ findGear({crypte:.2,ruine:.07,camp:.07}[x.t]||0,x.t==='crypte'?.35:.15);
  reveal();if(checkDeath())return;
  if(ch(x.t==='crypte'?.3:x.t==='ruine'?.14:.07))return encounter();
  end();
@@ -212,25 +283,29 @@ function sleep(){
  const x=tile(),bed=count('couchage'),shelter=fire()||x.t==='ruine'||bed;
  const danger=fire()?.08:.2;
  pass(8,true);
- G.rep=Math.min(100,G.rep+(bed?90:shelter?70:45));
- if(G.faim>20&&G.soif>20&&!G.bleed)G.pv=Math.min(100,G.pv+(bed?18:10));
- const cold=!shelter&&G.pv>0;
- if(!shelter){G.pv-=8;log('Une nuit sans abri ni feu : le froid te mord.');}else log('Tu dors quelques heures.');
+ G.rep=Math.min(maxRep(),G.rep+(bed?90:shelter?70:45));
+ if(G.faim>20&&G.soif>20&&!G.bleed)heal(bed?18:10);
+ if(shelter)for(const m in PARTS)if(G.bl[m]&&ch(bed?.5:.35)){G.bl[m]--;log(`${PARTS[m].n} : ça va mieux.`);}
+ const cold=!shelter&&!bonus('froid')&&G.pv>0;
+ if(cold){G.pv-=8;log('Une nuit sans abri ni feu : le froid te mord.');}else log('Tu dors quelques heures.');
  reveal();if(checkDeath(cold&&'Le froid ne t’a pas laissé te réveiller.'))return;
  if(ch(danger)){log('Un bruit te réveille en sursaut !');return encounter();}
  end();
 }
-function useItem(id){
+function useItem(id,part){
  const it=I[id];if(!count(id))return;give(id,-1);
  if(it.food)G.faim=Math.min(100,G.faim+it.food);
- if(it.water){G.soif=Math.min(100,G.soif+it.water);give('outre');}
- if(it.heal)G.pv=Math.min(100,G.pv+it.heal);
+ if(it.water){G.soif=Math.min(100,G.soif+it.water);if(!it.food)give('outre');}
+ if(it.heal)heal(it.heal);
+ if(id==='potion')for(const m in PARTS)G.bl[m]=Math.max(0,G.bl[m]-1);
+ if(id==='bandage'){const m=PARTS[part]?part:Object.keys(PARTS).find(m=>G.bl[m]===1);if(m)G.bl[m]=0;}
  if(it.stop)G.bleed=false;
- log('Tu utilises : '+it.n+'.');
+ log(`Tu ${it.food?'manges':it.water?'bois':'utilises'} : ${it.n}.`);
  if(it.risk&&ch(it.risk)){G.pv-=12;log('Ton estomac se révolte (−12 PV).');}
  if(checkDeath('Un repas douteux a été le dernier.'))return;
- save();render();inventory();
+ save();render();part?equipment():inventory();
 }
+function splint(m){if(!count('attelle')||G.bl[m]<2)return;give('attelle',-1);G.bl[m]=1;log(`${PARTS[m].n} : attelle posée.`);save();render();equipment();}
 function drinkRiver(){
  close();G.soif=Math.min(100,G.soif+40);pass(1);log('Tu bois à même la rivière.');
  const sick=G.pv>0&&ch(.3);
@@ -251,48 +326,54 @@ function craft(res,need,needFire){
  for(const id in need)give(id,-need[id]);
  pass(1);
  if(res==='feu'){tile().fire=G.time+14;log('🔥 Un feu crépite sur cette case.');}
- else{give(res);autoEquip(res);if(res==='potion')give('outre');log('Fabriqué : '+I[res].n+'.');}
+ else{give(res);autoEquip(res);if(res==='potion')give('outre');log(`Fabriqué : ${I[res].n}.${I[res].slot&&!canWear(res)?` Il faut ${I[res].req} Force pour l’équiper.`:''}`);}
  reveal();if(checkDeath())return;save();render();crafting();
 }
-const canCraft=(res,need,f)=>(!f||fire())&&(res!=='feu'||count('silex'))&&Object.entries(need).every(([id,n])=>count(id)>=n)&&!(['sac','armure','couchage','glaive','lance'].includes(res)&&count(res));
+const canCraft=(res,need,f)=>(!f||fire())&&(res!=='feu'||count('silex'))&&Object.entries(need).every(([id,n])=>count(id)>=n)&&!((res==='couchage'||I[res]?.slot)&&count(res));
 
 /* ---------- rencontres ---------- */
 function encounter(){
  const x=tile().t;
  const id=x==='crypte'?'revenant':x==='foret'?pick(['loup','loup','sanglier','brigand']):x==='ruine'||x==='camp'?pick(['brigand','loup','revenant']):pick(night()?['loup','revenant']:['loup','brigand','sanglier']);
- const f=FOES[id],z=1+Math.min(.6,.04*Math.floor(G.time/24)),pv=Math.round(f.pv*z); // +4 % par jour, plafonné à +60 %
+ const f=FOES[id],z=1+Math.min(1,.06*Math.floor(G.time/24)),pv=Math.round(f.pv*z); // +6 % par jour, plafonné à +100 %
  foe={...f,pv,max:pv,atk:Math.round(f.atk*z),next:0,on:false};
  save();render();meet();
 }
 function meet(){
  modal(`${foe.i} ${foe.n}`,'<p>Une menace approche. Elle ne t’a pas encore repéré.</p>',[
-  ['Attaquer par surprise',()=>{foe.pv-=10+atk();combat('Tu frappes le premier.');},'hi'],
+  ['Attaquer par surprise',()=>{strike(10+atk());combat('Tu frappes le premier.');},'hi'],
   ['Se cacher',()=>{if(ch(tile().t==='foret'?.75:.5)){log('Tu restes immobile. La menace s’éloigne.');foe=null;close();end();}else combat('Tu es repéré !');}],
   ['Fuir',()=>flee()]
  ]);
 }
 function flee(){
- if(ch(G.rep>30?.7:.4)){G.rep=Math.max(0,G.rep-12);log('Tu t’échappes à bout de souffle.');foe=null;close();end();}
+ if(ch(fleeP())){G.rep=Math.max(0,G.rep-12);log('Tu t’échappes à bout de souffle.');foe=null;close();end();}
  else foeTurn('Impossible de fuir.',1);
 }
+function strike(base,mul=1){const d=Math.max(1,Math.round(base*power()*mul));foe.pv-=d;const v=bonus('vol');if(v)heal(d*v/100);return d;}
 function combat(msg,resume){
  if(foe.pv<=0){
   const got=[];for(const id in foe.loot){give(id,foe.loot[id]);got.push(I[id].n+' ×'+foe.loot[id]);}
-  log(`${foe.n} vaincu. Butin : ${got.join(', ')}.`);foe=null;pass(1);close();return end();
+  log(`${foe.n} vaincu. Butin : ${got.join(', ')}.`);gainXP(foe.xp||0);findGear(foe.drop||0,.2);foe=null;pass(1);close();return end();
  }
  if(!resume){foe.on=true;foe.next=ch(.3)?1:0;}
  save();render();
- const b=[['Frapper',()=>{const d=6+rnd(7)+atk();if(ch(.85)){foe.pv-=d;foeTurn(`Tu infliges ${d} dégâts.`,1);}else foeTurn('Tu manques ton coup.',1);},'hi'],
-  ['Coup puissant (−10 énergie)',()=>{G.rep-=10;const d=(10+rnd(8)+atk())*1.4|0;if(ch(.6)){foe.pv-=d;foeTurn(`Coup brutal : ${d} dégâts.`,1);}else foeTurn('Ton élan te déséquilibre.',1.25);},'',G.rep<10],
-  ['Parer et riposter (−5 énergie)',()=>{G.rep-=5;const big=foe.next;const d=big?8+atk():2;foe.pv-=d;foeTurn(big?`Tu pares le grand coup et ripostes (${d}).`:`Tu restes en garde (${d} dégâts).`,big?.25:.5);},'',G.rep<5]];
- if(count('feu_s'))b.push(['🔥 Parchemin de flammes',()=>{give('feu_s',-1);if(ch(.8)){foe.pv-=45;foeTurn('Les flammes l’engloutissent (45).',1);}else{G.pv-=18;foeTurn('Le sort t’explose au visage (−18).',1);}}]);
- if(count('bandage'))b.push(['Se bander',()=>{give('bandage',-1);G.pv=Math.min(100,G.pv+12);G.bleed=false;foeTurn('Tu panses tes plaies.',1);}]);
+ const b=[['Frapper',()=>{if(ch(hit(.85))){const d=strike(6+rnd(7)+atk());foeTurn(`Tu infliges ${d} dégâts.`,1);}else foeTurn('Tu manques ton coup.',1);},'hi'],
+  ['Coup puissant (−10 énergie)',()=>{G.rep-=10;if(ch(hit(.6))){const d=strike(10+rnd(8)+atk(),1.4);foeTurn(`Coup brutal : ${d} dégâts.`,1);}else foeTurn('Ton élan te déséquilibre.',1.25);},'',G.rep<10],
+  ['Parer et riposter (−5 énergie)',()=>{G.rep-=5;const big=foe.next;const d=strike(big?8+atk():2,1-.25*G.bl.brasG);foeTurn(big?`Tu pares le grand coup et ripostes (${d}).`:`Tu restes en garde (${d} dégâts).`,big?.25:.5);},'',G.rep<5]];
+ if(count('feu_s'))b.push(['🔥 Parchemin de flammes',()=>{give('feu_s',-1);if(ch(.8)){const d=45+2*plus('ene');foe.pv-=d;foeTurn(`Les flammes l’engloutissent (${d}).`,1);}else{G.pv-=18;foeTurn('Le sort t’explose au visage (−18).',1);}}]);
+ if(count('bandage'))b.push(['Se bander',()=>{give('bandage',-1);heal(12);G.bleed=false;foeTurn('Tu panses tes plaies.',1);}]);
  b.push(['Fuir',()=>flee()]);
- modal(`${foe.i} ${foe.n}`,`<p>${msg}</p><p>Ennemi : <b>${Math.max(0,foe.pv)}/${foe.max}</b> · Toi : <b>${Math.round(G.pv)} PV</b></p><p style="color:var(--gold)">${foe.next?'⚠️ Il prend son élan pour un grand coup !':'Il te jauge.'}</p>`,b);
+ modal(`${foe.i} ${foe.n}`,`<p>${msg}</p><p>Ennemi : <b>${Math.max(0,foe.pv)}/${foe.max}</b> · Toi : <b>${Math.round(G.pv)}/${maxPV()} PV</b></p><p style="color:var(--gold)">${foe.next?'⚠️ Il prend son élan pour un grand coup !':'Il te jauge.'}</p>`,b);
 }
 function foeTurn(msg,mult){
  if(foe.pv>0&&mult){
-  if(ch(.8)){const d=Math.max(1,Math.round((foe.atk*(foe.next?1.8:1)+rnd(5)-2-(worn('torse')?I.armure.def:0))*mult));G.pv-=d;msg+=` Tu subis ${d}.`;if(!G.bleed&&ch(foe.next?.35:.1)){G.bleed=true;msg+=' Tu saignes !';}}
+  if(ch(foeHit())){
+   const m=wpick(Object.entries(PARTS).map(([a,x])=>[a,x.p])),d=Math.max(1,Math.round((foe.atk*(foe.next?1.8:1)+rnd(5)-2-armor(m))*mult));
+   G.pv-=d;msg+=` ${PARTS[m].n} : tu subis ${d}.`;
+   if(!G.bleed&&ch(foe.next?.35:.1)){G.bleed=true;msg+=' Tu saignes !';}
+   if(G.bl[m]<2&&ch(Math.min(.5,d/50))){G.bl[m]++;msg+=` <b class="ko">Blessure ${G.bl[m]>1?'grave':'légère'} (${PARTS[m].e[G.bl[m]-1]}).</b>`;}
+  }
   else msg+=' Son attaque te manque.';
  }
  if(G.pv<=0){close();return checkDeath(`${foe.n} t’a terrassé.`);}
@@ -321,37 +402,71 @@ function listSheet(title,head,rows){
   s.insertBefore(d,end_);
  }
 }
+const reqLine=id=>item(id).req?`<span class="${canWear(id)?'':'ko'}">requiert ${item(id).req} Force</span>`:'';
+function describe(id){
+ const it=item(id);
+ if(it.slot)return[it.q===2&&I[it.b].n,it.b?[it.atk&&`Dégâts +${it.atk}`,it.def&&`Défense ${it.def}`].filter(Boolean).join(', '):it.d,...props(id),reqLine(id)].filter(Boolean).join(' · ');
+ return it.d||[it.food&&`faim +${it.food}`,it.water&&`soif +${it.water}`,it.heal&&`PV +${it.heal}`,it.risk&&'risqué'].filter(Boolean).join(', ')||'Matériau';
+}
 function inventory(){
  const refresh=()=>{save();render();inventory();};
- const rows=Object.entries(G.inv).map(([id,n])=>{const it=I[id],use=it.food||it.water||it.heal,slot=SLOT[id],on=slot&&G.eq[slot]===id;
-  const desc=it.d||[it.food&&`faim +${it.food}`,it.water&&`soif +${it.water}`,it.heal&&`PV +${it.heal}`,it.risk&&'risqué'].filter(Boolean).join(', ')||'Matériau';
-  const name=`${it.n}${n>1?' ×'+n:''}${on?' <b style="color:var(--gold)">· équipé</b>':''}`;
-  const drop=()=>{give(id,-1);if(it.water)give('outre');refresh();};
-  if(slot)return[name,desc,on?'Retirer':'Équiper',()=>{G.eq[slot]=on?null:id;refresh();},false,'Jeter',drop];
-  if(use)return[name,desc,it.water?'Boire':'Utiliser',()=>useItem(id),false,it.water?'Vider':'Jeter',drop];
-  return[name,desc,'Jeter',drop];});
+ const rows=Object.entries(G.inv).map(([id,n])=>{const it=item(id),use=it.food||it.water||it.heal,flask=it.water&&!it.food,on=isOn(id);
+  const name=`${nm(id)}${n>1?' ×'+n:''}${on?' <b style="color:var(--gold)">· équipé</b>':''}`;
+  const drop=()=>{give(id,-1);if(flask)give('outre');refresh();};
+  if(it.slot)return[name,describe(id),on?'Retirer':'Équiper',()=>{if(on)G.eq[on]=null;else equip(id);refresh();},!on&&!canWear(id),'Jeter',drop];
+  if(use)return[name,describe(id),it.food?'Manger':it.water?'Boire':'Utiliser',()=>useItem(id),false,flask?'Vider':'Jeter',drop];
+  return[name,describe(id),'Jeter',drop];});
  listSheet('Sac',`<p>Poids : ${weight()} / ${cap()}</p><p>${gearLine()}</p>`,rows);
 }
 function gearLine(){
- const a=worn('arme'),t=worn('torse'),d=worn('dos');
- return[`🗡️ ${a?I[a].n+' (+'+I[a].atk+')':'mains nues'}`,`🛡️ ${t?I[t].n+' (−'+I[t].def+')':'aucune armure'}`,`🎒 ${d?I[d].n:'petit sac'}`,
+ const a=worn('arme'),d=worn('dos'),df=['tete','torse','brasG','jambeG'].map(armor);
+ return[`🗡️ ${a?item(a).n+' (+'+atk()+')':'mains nues'}`,`🛡️ tête ${df[0]} · torse ${df[1]} · bras ${df[2]} · jambes ${df[3]}`,d?'🎒 '+item(d).n:'',
   G.torch?`🔥 torche (${G.torch} h)`:'',count('couchage')?'🛏️ couchage':''].filter(Boolean).join(' · ');
+}
+function equipment(){
+ modal('Équipement',`<div id="doll"></div><h3>Blessures${G.bleed?' · <span class="ko">🩸 tu saignes</span>':''}</h3><div id="corps">${bodySvg()}<div></div></div><p style="margin-top:8px"><small>Bandages : ${count('bandage')} · Attelles : ${count('attelle')}. Dormir à l’abri guérit aussi.</small></p>`,[['Fermer',close]]);
+ for(const s in SLOTS){const id=worn(s),b=document.createElement('button');b.className=id?'':'vide';b.innerHTML=`${SLOTS[s][0]}<small>${SLOTS[s][1]}</small>${id?nm(id):'—'}`;b.onclick=()=>slotSheet(s);$('doll').appendChild(b);}
+ const list=$('corps').lastChild;
+ if(G.bleed){const b=document.createElement('button');b.className='hi';b.style.width='100%';b.textContent='Arrêter le saignement (1 bandage)';b.disabled=!count('bandage');b.onclick=()=>useItem('bandage','sang');$('corps').before(b);}
+ for(const m in PARTS){const l=G.bl[m],d=document.createElement('div');d.className='row';
+  d.innerHTML=`<div>${PARTS[m].n} <small>${l?`<span class="${l>1?'ko':'q2'}">${l>1?'Grave':'Légère'} : ${PARTS[m].e[l-1]}</span>`:'<span class="ok">Indemne</span>'} · défense ${armor(m)}</small></div>`;
+  if(l){const b=document.createElement('button');b.textContent=l>1?'Attelle':'Bander';b.disabled=!count(l>1?'attelle':'bandage');b.onclick=()=>l>1?splint(m):useItem('bandage',m);d.appendChild(b);}
+  list.appendChild(d);}
+}
+function bodySvg(){
+ const c=m=>['#6f8f52','#d9a441','#c9503c'][G.bl[m]];
+ return`<svg viewBox="0 0 100 190" aria-hidden="true" stroke="#0d0c09" stroke-width="2"><circle cx="50" cy="22" r="17" fill="${c('tete')}"/><rect x="31" y="42" width="38" height="62" rx="10" fill="${c('torse')}"/><rect x="12" y="44" width="15" height="62" rx="7" fill="${c('brasG')}"/><rect x="73" y="44" width="15" height="62" rx="7" fill="${c('brasD')}"/><rect x="31" y="108" width="17" height="76" rx="7" fill="${c('jambeG')}"/><rect x="52" y="108" width="17" height="76" rx="7" fill="${c('jambeD')}"/><g fill="#15130f" stroke="none" font-size="11" text-anchor="middle"><text x="19.5" y="79">G</text><text x="80.5" y="79">D</text></g></svg>`;
+}
+function slotSheet(s){
+ const go=()=>{save();render();equipment();};
+ const rows=Object.keys(G.inv).filter(id=>slotsOf(id).includes(s)).map(id=>{const on=G.eq[s]===id;
+  return[nm(id)+(on?' <b style="color:var(--gold)">· équipé</b>':''),describe(id),on?'Retirer':'Équiper',()=>{if(on)G.eq[s]=null;else equip(id,s);go();},!on&&!canWear(id)];});
+ listSheet(`${SLOTS[s][0]} ${SLOTS[s][1]}`,rows.length?'':'<p>Rien dans ton sac ne va ici.</p>',rows);
+ const b=$('sheet').lastChild.lastChild;b.textContent='Retour';b.onclick=equipment;
+}
+function stats(){
+ const pc=v=>Math.round(v*100)+' %',lo=G.bl,w=(v,bad)=>`<b class="${bad?'ko':''}">${v}</b>`;
+ const der=[['Dégâts (frapper)',w(`${Math.round((6+atk())*power())}–${Math.round((12+atk())*power())}`,lo.brasD)],['Toucher',w(pc(hit(.85)),lo.tete)],['Esquive',w(pc(1-foeHit()))],['Fuite',w(pc(fleeP()),lo.jambeG||lo.jambeD||G.rep<=30)],['PV max',w(maxPV(),lo.torse)],['Énergie max',w(maxRep())],['Poids max',w(cap())],['Vol de vie',w(bonus('vol')+' %')]];
+ listSheet(`Niveau ${G.lvl}`,`<small>Expérience ${G.xp} / ${need()}</small><div class="xp"><s style="width:${100*G.xp/need()}%"></s></div><p>Points à répartir : <b style="color:var(--gold)">${G.pts}</b></p>`,
+  Object.entries(ATTR).map(([a,[n,d]])=>{const b=bonus(a);return[`${n} <b class="${b?'q1':''}">${stat(a)}</b>${b?` <span class="q1">(+${b})</span>`:''}`,d,'+1',()=>{if(!G.pts)return;G.pts--;G.st[a]++;if(a==='vit')G.pv+=2;if(a==='ene')G.rep+=2;save();render();stats();},!G.pts];}));
+ const d=document.createElement('div');d.innerHTML=`<h3>Au combat</h3><div class="duo">${der.map(([n,v])=>`<span>${n} ${v}</span>`).join('')}</div>`;
+ $('sheet').insertBefore(d,$('sheet').lastChild);
 }
 function crafting(){
  const rows=RECIPES.map(([res,need,f,note])=>{
   const name=res==='feu'?'Feu de camp':I[res].n;
-  const desc=Object.entries(need).map(([id,n])=>`${I[id].n} ${count(id)}/${n}`).join(' · ')+(f?' · 🔥 feu requis':'')+(note?' · '+note:'');
+  const desc=Object.entries(need).map(([id,n])=>`${I[id].n} ${count(id)}/${n}`).join(' · ')+(f?' · 🔥 feu requis':'')+(note?' · '+note:'')+(I[res]?.slot&&I[res].d?' · '+I[res].d:'')+(I[res]?.req?' · '+reqLine(res):'');
   return[name,desc,'Créer',()=>craft(res,need,f),!canCraft(res,need,f)];
  }).sort((a,b)=>a[4]-b[4]);
  listSheet('Fabrication',`<p>${fire()?'🔥 Feu allumé ici.':'Aucun feu sur cette case.'}</p>`,rows);
 }
 function menu(){
- modal('Menu','<p>Partie sauvegardée sur cet appareil.</p><p><small>Astuces : monte sur une colline pour voir loin. Pare quand l’ennemi prend son élan. Fais bouillir l’eau trouble.</small></p>',[['Reprendre',close,'hi'],['Abandonner et recommencer',()=>modal('Recommencer ?','<p>La partie en cours sera effacée.</p>',[['Oui, effacer',newGame],['Annuler',close,'hi']])]]);
+ modal('Menu','<p>Partie sauvegardée sur cet appareil.</p><p><small>Astuces : monte sur une colline pour voir loin. Pare quand l’ennemi prend son élan. Fais bouillir l’eau trouble. Les coups visent un membre : protège-les tous. Répartis tes points à chaque niveau.</small></p>',[['Reprendre',close,'hi'],['Abandonner et recommencer',()=>modal('Recommencer ?','<p>La partie en cours sera effacée.</p>',[['Oui, effacer',newGame],['Annuler',close,'hi']])]]);
 }
 function render(){
  const h=G.time%24;
- $('top').innerHTML=`<span>Jour ${Math.floor(G.time/24)+1} · ${h} h ${night()?'🌙':'☀️'}</span><span><b>Sceau ${G.sig}/3</b>${G.bleed?' · 🩸':''}</span>`;
- $('bars').innerHTML=[['PV',G.pv,'#c9503c'],['Satiété',G.faim,'#d9a441'],['Eau',G.soif,'#4f9cc4'],['Énergie',G.rep,'#8fb05a']].map(([n,v,c])=>`<div class="bar">${n} ${Math.max(0,Math.round(v))}<i><s style="width:${Math.max(0,v)}%;background:${c}"></s></i></div>`).join('');
+ $('top').innerHTML=`<span>Jour ${Math.floor(G.time/24)+1} · ${h} h ${night()?'🌙':'☀️'}</span><span>Niv ${G.lvl} · <b>Sceau ${G.sig}/3</b>${G.bleed?' · 🩸':''}${Object.values(G.bl).some(Boolean)?' · 🤕':''}</span>`;
+ $('bars').innerHTML=[['PV',G.pv,'#c9503c',maxPV()],['Satiété',G.faim,'#d9a441',100],['Eau',G.soif,'#4f9cc4',100],['Énergie',G.rep,'#8fb05a',maxRep()]].map(([n,v,c,m])=>`<div class="bar">${n} ${Math.max(0,Math.round(v))}${m!==100&&n==='PV'?'/'+m:''}<i><s style="width:${clamp(100*v/m,0,100)}%;background:${c}"></s></i></div>`).join('');
  $('gear').textContent=gearLine();
  const S=30,W=Math.sqrt(3)*S,pos=(q,r)=>[W*(q+r/2),1.5*S*r];
  const[cx,cy]=pos(G.q,G.r),svg=$('map');let out='';
@@ -371,17 +486,25 @@ function render(){
  $('here').innerHTML=`<b>${T[x.t].n}</b> · ${left>0?left+' fouille(s) possible(s)':'rien de plus à trouver'}${fire()?' · 🔥':''}${near('eau')?' · rivière proche':''}`;
  $('log').innerHTML=G.log.map(m=>`<p>${m}</p>`).join('');$('log').scrollTop=0;
  const acts=$('acts');acts.innerHTML='';
- for(const[label,fn,off]of[['🔍 Fouiller',search,left<=0],['🎒 Sac',inventory],['⚒️ Fabriquer',crafting],['💤 Dormir',sleep],['💧 Eau',water,!near('eau')],['☰ Menu',menu]]){
-  const b=document.createElement('button');b.textContent=label;b.disabled=!!off||G.over;b.onclick=fn;acts.appendChild(b);
+ for(const[ic,label,fn,off,hi]of[['🔍','Fouiller',search,left<=0],['💤','Dormir',sleep],['💧','Eau',water,!near('eau')],['⚒️','Fabriquer',crafting],['🎒','Sac',inventory],['🛡️','Équipement',equipment],['📊',G.pts?`Stats (+${G.pts})`:'Stats',stats,false,G.pts>0],['☰','Menu',menu]]){
+  const b=document.createElement('button');b.innerHTML=`<i>${ic}</i>${label}`;b.className=hi?'hi':'';b.disabled=!!off||G.over;b.onclick=fn;acts.appendChild(b);
  }
 }
 $('map').addEventListener('click',e=>{const g=e.target.closest('g[data-q]');if(g)move(+g.dataset.q,+g.dataset.r);});
 function upgrade(){
- if(G.v>=2)return;G.v=2;G.eq={};for(const id of['couteau','lance','glaive','armure','sac'])if(count(id))autoEquip(id);
+ if(G.v>=3)return;
+ const old=G.v;Object.assign(G,fresh(),{v:3});
+ G.lvl=1+Math.min(6,Math.floor(G.time/72));G.pts=5*(G.lvl-1); // rattrapage : un niveau tous les 3 jours survécus
+ log(`Mise à jour : stats, équipement et blessures par membre.${G.pts?` Tu as ${G.pts} points à répartir.`:''}`);
+ if(!(old>=2))upgradeWater();
+ save();
+}
+function upgradeWater(){
+ G.eq={};for(const id of['couteau','lance','glaive','armure','sac'])if(count(id))autoEquip(id,true);
  let extra=count('eau_t')+count('eau_p')-2;const free=Math.max(0,-extra);
  for(const id of['eau_t','eau_p']){const n=Math.min(Math.max(0,extra),count(id));if(n){give(id,-n);extra-=n;}}
  if(free)give('outre',free);
- log('Mise à jour : l’eau se transporte désormais dans des outres (2 au départ).');save();
+ log('Mise à jour : l’eau se transporte désormais dans des outres (2 au départ).');
 }
 G=load();
 if(G){
