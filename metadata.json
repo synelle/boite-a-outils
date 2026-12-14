@@ -77,6 +77,12 @@
     "icone": "📜",
     "categorie": "Jeux"
   },
+  "les-terres-cendrees.html": {
+    "titre": "Les Terres Cendrées",
+    "description": "Jeu de survie médiéval-fantastique au tour par tour sur carte hexagonale : explorer, fouiller, fabriquer, combattre. Mort définitive, sauvegarde auto, pensé pour téléphone.",
+    "icone": "🗼",
+    "categorie": "Jeux"
+  },
   "Legion-Junior/index.html": {
     "titre": "Légion Junior",
     "description": "Star Wars: Legion en version enfants (8 ans et +) : livret de règles imprimable et banc d'essai jouable contre l'ordinateur.",

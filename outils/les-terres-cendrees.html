@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Les Terres Cendrées</title>
+<meta name="claude:search" content="Jeu de survie médiéval-fantastique au tour par tour sur carte hexagonale, en français, pensé pour téléphone. On explore dans le brouillard, on fouille ruines et cryptes, on fabrique son équipement et on affronte des créatures. Roguelike à mort permanente, dans l'esprit des jeux de survie sur hexagones.">
+<style>
+:root{--bg:#15130f;--panel:#211d17;--line:#3d362a;--ink:#e9dfc8;--mut:#a2967c;--gold:#d9a441;--bad:#c9503c}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif;height:100vh;height:100dvh;overflow:hidden}
+button{font:inherit;color:var(--ink);background:#312b21;border:1px solid var(--line);border-radius:10px;padding:10px 8px;min-height:44px}
+button:active{background:#4a4030}button:disabled{opacity:.35}
+button.hi{border-color:var(--gold);color:var(--gold)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto}
+#hud{padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+#top{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-bottom:6px}
+#top b{color:var(--gold)}
+#bars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:12px}
+.bar i{display:block;height:7px;background:#000;border-radius:4px;overflow:hidden;margin-top:2px}
+.bar s{display:block;height:100%}
+#gear{font-size:12px;color:var(--mut);margin-top:6px}
+#map{flex:1;min-height:0;width:100%;touch-action:manipulation}
+.hex{stroke:#0d0c09;stroke-width:1.5}
+.near{stroke:var(--gold);stroke-width:2.5;cursor:pointer}
+#here{padding:6px 10px;font-size:13px;border-top:1px solid var(--line);background:var(--panel)}
+#log{height:58px;overflow-y:auto;padding:0 10px 4px;font-size:13px;color:var(--mut);background:var(--panel)}
+#log p:first-child{color:var(--ink)}
+#acts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:var(--panel)}
+#modal{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;justify-content:center;z-index:5}
+#sheet{background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 0 0;width:100%;max-width:520px;max-height:85%;overflow-y:auto;padding:14px 12px 20px}
+#sheet h2{font-size:18px;color:var(--gold);margin-bottom:6px}
+#sheet p{margin-bottom:8px}
+.row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.row div{flex:1}.row small{display:block;color:var(--mut)}
+.row button{min-width:78px}
+.stack{display:grid;gap:8px;margin-top:10px}
+</style>
+<div id="app">
+  <div id="hud"><div id="top"></div><div id="bars"></div><div id="gear"></div></div>
+  <svg id="map" preserveAspectRatio="xMidYMid meet" aria-label="Carte"></svg>
+  <div id="here"></div>
+  <div id="log" aria-live="polite"></div>
+  <div id="acts"></div>
+</div>
+<div id="modal"><div id="sheet"></div></div>
+
+<script>
+'use strict';
+const KEY='cendres_v1',R=11;
+const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)],ch=p=>Math.random()<p;
+const DIRS=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+const k=(q,r)=>q+','+r;
+const dist=(a,b,c,d)=>(Math.abs(a-c)+Math.abs(b-d)+Math.abs(a+b-c-d))/2;
+
+const T={
+ plaine:{n:'Plaine',c:'#6f7042',i:'',h:1,s:3,loot:[['herbe',4],['silex',2],['bois',2],['viande',1]]},
+ foret:{n:'Forêt',c:'#38523a',i:'🌲',h:2,s:4,loot:[['bois',6],['baies',3],['herbe',2],['viande',2],['cuir',1]]},
+ colline:{n:'Collines',c:'#7a6245',i:'⛰️',h:2,s:3,loot:[['silex',5],['ferraille',1],['herbe',1],['viande',1]]},
+ marais:{n:'Marais',c:'#4b5a4d',i:'🌾',h:3,s:3,loot:[['herbe',5],['eau_t',3],['champi',3]]},
+ eau:{n:'Rivière',c:'#35607a',i:'〰️',h:0,s:0,loot:[]},
+ mont:{n:'Montagne',c:'#55504a',i:'🏔️',h:0,s:0,loot:[]},
+ ruine:{n:'Ruines',c:'#6d6358',i:'🏚️',h:1,s:4,loot:[['tissu',5],['ferraille',3],['pain',3],['fiole',2],['bois',2],['parchemin',1],['cuir',1],['outre',1]]},
+ crypte:{n:'Crypte',c:'#4d4258',i:'🪦',h:1,s:3,loot:[['ferraille',3],['cristal',2],['parchemin',2],['fiole',1],['tissu',1]]},
+ camp:{n:'Camp abandonné',c:'#7c5638',i:'⛺',h:1,s:3,loot:[['pain',3],['cuir',3],['tissu',2],['bois',2],['ferraille',1],['eau_p',2],['outre',2]]},
+ tour:{n:'Tour des Cendres',c:'#8a3a2c',i:'🗼',h:1,s:0,loot:[]}
+};
+/* n: nom, w: poids, d: description ; use: effet */
+const I={
+ bois:{n:'Bois',w:1},silex:{n:'Silex',w:1},herbe:{n:'Herbes',w:.2},tissu:{n:'Tissu',w:.5},cuir:{n:'Cuir',w:1},
+ ferraille:{n:'Ferraille',w:1.5},fiole:{n:'Fiole vide',w:.3},parchemin:{n:'Parchemin vierge',w:.1},cristal:{n:'Cristal d’arcane',w:.5},
+ outre:{n:'Outre vide',w:.2,d:'Récipient : se remplit à la rivière'},
+ pain:{n:'Pain rassis',w:.5,food:25},baies:{n:'Baies',w:.3,food:12,water:6},champi:{n:'Champignons',w:.3,food:18,risk:.35},
+ viande:{n:'Viande crue',w:1,food:20,risk:.45},grillee:{n:'Viande grillée',w:.8,food:50},
+ eau_t:{n:'Outre d’eau trouble',w:1,water:40,risk:.3},eau_p:{n:'Outre d’eau bouillie',w:1,water:45},
+ bandage:{n:'Bandage',w:.2,heal:12,stop:1},potion:{n:'Potion de soin',w:.5,heal:45,stop:1},
+ torche:{n:'Torche',w:1,d:'On voit aussi loin la nuit (s’use)'},
+ lance:{n:'Lance à pointe de silex',w:2,atk:8,d:'Dégâts +8'},glaive:{n:'Glaive reforgé',w:3,atk:14,d:'Dégâts +14'},
+ armure:{n:'Armure de cuir',w:3,def:4,d:'Dégâts subis −4'},sac:{n:'Grand sac',w:0,d:'Capacité +12'},
+ couchage:{n:'Couchage',w:2,d:'Sommeil réparateur, protège du froid'},
+ feu_s:{n:'Parchemin de flammes',w:.1,d:'En combat : très puissant, parfois incontrôlable'},
+ couteau:{n:'Couteau émoussé',w:.5,atk:3,d:'Dégâts +3'}
+};
+/* résultat, ingrédients, feu requis */
+const RECIPES=[
+ ['feu',{bois:2},0,'Il faut un silex (non consommé)'],
+ ['torche',{bois:1,tissu:1},0],['bandage',{tissu:1,herbe:1},0],
+ ['lance',{bois:2,silex:1},0],['outre',{cuir:1},0],['grillee',{viande:1},1],['eau_p',{eau_t:1},1],
+ ['potion',{herbe:3,fiole:1,eau_p:1},1],['couchage',{tissu:3,cuir:1},0],
+ ['sac',{cuir:2,tissu:2},0],['armure',{cuir:4},0],
+ ['glaive',{ferraille:3,bois:1},1],['feu_s',{parchemin:1,cristal:1},0]
+];
+const FOES={
+ loup:{n:'Loup affamé',i:'🐺',pv:28,atk:9,loot:{viande:1,cuir:1}},
+ sanglier:{n:'Sanglier',i:'🐗',pv:38,atk:11,loot:{viande:2,cuir:1}},
+ brigand:{n:'Détrousseur',i:'🗡️',pv:42,atk:12,loot:{pain:1,tissu:2,ferraille:1}},
+ revenant:{n:'Revenant',i:'💀',pv:52,atk:14,loot:{cristal:1,ferraille:2}}
+};
+
+let G=null,foe=null;
+const $=id=>document.getElementById(id);
+const count=id=>G.inv[id]||0;
+const give=(id,n=1)=>{G.inv[id]=count(id)+n;if(G.inv[id]<=0)delete G.inv[id];};
+const weight=()=>Math.round(Object.entries(G.inv).reduce((s,[id,n])=>s+I[id].w*n,0)*10)/10;
+const SLOT={couteau:'arme',lance:'arme',glaive:'arme',armure:'torse',sac:'dos'};
+const worn=s=>G.eq[s]&&count(G.eq[s])?G.eq[s]:null;
+const cap=()=>worn('dos')?32:20;
+const atk=()=>worn('arme')?I[worn('arme')].atk:0;
+const autoEquip=id=>{const s=SLOT[id];if(s&&(!worn(s)||(I[id].atk||0)>(I[worn(s)].atk||0)))G.eq[s]=id;};
+const tile=()=>G.map[k(G.q,G.r)];
+const night=()=>{const h=G.time%24;return h>=20||h<6;};
+const near=(t)=>DIRS.some(([a,b])=>{const x=G.map[k(G.q+a,G.r+b)];return x&&x.t===t;});
+const fire=()=>tile().fire>G.time;
+function log(m){G.log.unshift(m);G.log.length=Math.min(G.log.length,25);}
+function save(){G.foe=foe;try{localStorage.setItem(KEY,JSON.stringify(G));}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.map?s:null;}catch(e){return null;}}
+function wipe(){try{localStorage.removeItem(KEY);}catch(e){}}
+
+/* ---------- carte ---------- */
+function genMap(){
+ for(;;){
+  const m={},cells=[];
+  for(let q=-R;q<=R;q++)for(let r=Math.max(-R,-q-R);r<=Math.min(R,-q+R);r++){m[k(q,r)]={t:'plaine'};cells.push([q,r]);}
+  const blob=(t,n,size)=>{for(let i=0;i<n;i++){let[q,r]=pick(cells);for(let j=0;j<size;j++){if(m[k(q,r)])m[k(q,r)].t=t;const d=pick(DIRS);q+=d[0];r+=d[1];}}};
+  blob('foret',16,11);blob('colline',9,7);blob('marais',5,7);blob('mont',8,6);
+  for(let i=0;i<3;i++){let[q,r]=pick(cells);const main=rnd(6);for(let j=0;j<12&&m[k(q,r)];j++){m[k(q,r)].t='eau';const d=DIRS[(main+pick([0,0,1,5]))%6];q+=d[0];r+=d[1];}}
+  m[k(0,0)].t='camp';
+  const free=()=>cells.filter(([q,r])=>['plaine','foret','colline'].includes(m[k(q,r)].t)&&dist(q,r,0,0)>1);
+  const place=(t,n,min)=>{const out=[];for(let i=0;i<n;i++){const f=free().filter(([q,r])=>dist(q,r,0,0)>=min);if(!f.length)break;const c=pick(f);m[k(...c)].t=t;out.push(c);}return out;};
+  const tour=place('tour',1,9),cr=place('crypte',5,4);place('ruine',16,2);place('camp',6,3);
+  // tout l'objectif doit être atteignable à pied
+  const seen=new Set([k(0,0)]),todo=[[0,0]];
+  while(todo.length){const[q,r]=todo.pop();for(const[a,b]of DIRS){const key=k(q+a,r+b),x=m[key];if(x&&!seen.has(key)&&T[x.t].h){seen.add(key);todo.push([q+a,r+b]);}}}
+  // et une rivière doit être accessible près du départ
+  const river=cells.some(([q,r])=>dist(q,r,0,0)<=4&&seen.has(k(q,r))&&DIRS.some(([a,b])=>m[k(q+a,r+b)]?.t==='eau'));
+  if(river&&tour.length&&cr.filter(c=>seen.has(k(...c))).length>=4&&seen.has(k(...tour[0])))return m;
+ }
+}
+function newGame(){
+ foe=null;
+ G={map:genMap(),q:0,r:0,time:8,pv:100,faim:80,soif:80,rep:90,bleed:false,sig:0,torch:0,over:false,log:[],
+    inv:{couteau:1,pain:2,eau_p:2,tissu:1,silex:1},eq:{arme:'couteau'},v:2};
+ log('Tu te réveilles dans un camp désert, sans aucun souvenir. Au loin, on parle d’une Tour des Cendres.');
+ reveal();save();close();render();
+ modal('Les Terres Cendrées','<p>Le royaume a brûlé. Retrouve <b>3 fragments du Sceau</b> dans les cryptes 🪦, puis atteins la <b>Tour des Cendres</b> 🗼.</p><p>Touche une case voisine (bord doré) pour avancer. Fouille, fabrique, fais un feu, dors. La mort est définitive.</p>',[['Commencer',close,'hi']]);
+}
+function reveal(){
+ let v=night()&&!G.torch?1:2;if(tile().t==='colline'&&!night())v=3;
+ for(const key in G.map){const[q,r]=key.split(',').map(Number);G.map[key].vis=dist(q,r,G.q,G.r)<=v;if(G.map[key].vis)G.map[key].seen=true;}
+}
+
+/* ---------- temps & survie ---------- */
+function pass(h,sleeping){
+ for(let i=0;i<h;i++){
+  G.time++;
+  G.faim=Math.max(0,G.faim-(sleeping?.8:1.5));G.soif=Math.max(0,G.soif-(sleeping?1.2:2.3));
+  if(!sleeping)G.rep=Math.max(0,G.rep-2.2);
+  if(G.faim<=0)G.pv-=2;if(G.soif<=0)G.pv-=4;if(G.rep<=0&&!sleeping)G.pv-=1;
+  if(G.bleed){G.pv-=2;if(ch(.08)){G.bleed=false;log('Ta plaie cesse de saigner.');}}
+  if(G.torch)G.torch--;
+ }
+ if(G.faim<20&&ch(.3))log('La faim te tord le ventre.');
+ if(G.soif<20&&ch(.3))log('Ta gorge est en feu.');
+}
+function checkDeath(cause){
+ if(G.pv>0||G.over)return G.over;
+ G.over=true;G.pv=0;wipe();render();
+ modal('Tu es mort',`<p>${cause||(G.soif<=0?'La soif a eu raison de toi.':G.faim<=0?'La faim a eu raison de toi.':'Tes blessures ont eu raison de toi.')}</p><p>Tu as survécu ${Math.floor(G.time/24)+1} jour(s) et réuni ${G.sig}/3 fragments.</p>`,[['Nouvelle partie',newGame,'hi']]);
+ return true;
+}
+function end(){ // fin d'action
+ reveal();if(checkDeath())return;save();render();
+}
+
+/* ---------- actions ---------- */
+function move(q,r){
+ if(G.over)return;const x=G.map[k(q,r)];if(!x||dist(q,r,G.q,G.r)!==1)return;
+ if(!T[x.t].h){log(x.t==='eau'?'La rivière est trop forte pour être traversée.':'La paroi est infranchissable.');return render();}
+ let h=T[x.t].h;const over=weight()-cap();if(over>0){h+=2*Math.ceil(over/5);log('Surchargé, tu avances à peine.');}
+ G.q=q;G.r=r;pass(h);log(`${T[x.t].n} (${h} h de marche).`);
+ if(!G.torch&&count('torche')&&night()){give('torche',-1);G.torch=10;log('Tu allumes une torche.');}
+ reveal();if(checkDeath())return;
+ if(x.t==='tour'){
+  if(G.sig>=3){G.over=true;wipe();render();return modal('Victoire',`<p>Le Sceau reformé, la porte s’ouvre. La mémoire te revient : c’est toi qui avais allumé le Grand Brasier. Cette fois, tu peux l’éteindre.</p><p>${Math.floor(G.time/24)+1} jours.</p>`,[['Rejouer',newGame,'hi']]);}
+  log(`La porte est scellée. Il te manque ${3-G.sig} fragment(s).`);
+  return end();
+ }
+ const p=({foret:.14,marais:.14,crypte:.2,ruine:.12}[x.t]||.08)+(night()?.1:0);
+ if(ch(p))return encounter();
+ if(ch(.04))return merchant();
+ end();
+}
+function search(){
+ const x=tile(),t=T[x.t];const left=t.s-(x.n||0);if(left<=0)return;
+ x.n=(x.n||0)+1;pass(2);
+ const total=t.loot.reduce((s,l)=>s+l[1],0),found={};
+ const n=1+rnd(2)+(x.t==='ruine'||x.t==='camp'?1:0);
+ for(let i=0;i<n;i++){let a=Math.random()*total;for(const[id,w]of t.loot){a-=w;if(a<=0){found[id]=(found[id]||0)+1;give(id);break;}}}
+ log('Tu trouves : '+Object.entries(found).map(([id,c])=>I[id].n+(c>1?' ×'+c:'')).join(', ')+'.');
+ if(x.t==='crypte'&&!x.sig&&G.sig<3&&(x.n>=2||ch(.5))){x.sig=true;G.sig++;log(`✨ Un fragment du Sceau ! (${G.sig}/3)`);}
+ reveal();if(checkDeath())return;
+ if(ch(x.t==='crypte'?.3:x.t==='ruine'?.14:.07))return encounter();
+ end();
+}
+function sleep(){
+ const x=tile(),bed=count('couchage'),shelter=fire()||x.t==='ruine'||bed;
+ const danger=fire()?.08:.2;
+ pass(8,true);
+ G.rep=Math.min(100,G.rep+(bed?90:shelter?70:45));
+ if(G.faim>20&&G.soif>20&&!G.bleed)G.pv=Math.min(100,G.pv+(bed?18:10));
+ const cold=!shelter&&G.pv>0;
+ if(!shelter){G.pv-=8;log('Une nuit sans abri ni feu : le froid te mord.');}else log('Tu dors quelques heures.');
+ reveal();if(checkDeath(cold&&'Le froid ne t’a pas laissé te réveiller.'))return;
+ if(ch(danger)){log('Un bruit te réveille en sursaut !');return encounter();}
+ end();
+}
+function useItem(id){
+ const it=I[id];if(!count(id))return;give(id,-1);
+ if(it.food)G.faim=Math.min(100,G.faim+it.food);
+ if(it.water){G.soif=Math.min(100,G.soif+it.water);give('outre');}
+ if(it.heal)G.pv=Math.min(100,G.pv+it.heal);
+ if(it.stop)G.bleed=false;
+ log('Tu utilises : '+it.n+'.');
+ if(it.risk&&ch(it.risk)){G.pv-=12;log('Ton estomac se révolte (−12 PV).');}
+ if(checkDeath('Un repas douteux a été le dernier.'))return;
+ save();render();inventory();
+}
+function drinkRiver(){
+ close();G.soif=Math.min(100,G.soif+40);pass(1);log('Tu bois à même la rivière.');
+ const sick=G.pv>0&&ch(.3);
+ if(sick){G.pv-=12;log('Ton estomac se révolte (−12 PV).');}
+ if(checkDeath(sick&&'L’eau croupie a été ta dernière gorgée.'))return;end();
+}
+function fillOne(){
+ if(!count('outre'))return;if(weight()+.8>cap()){close();log('Ton sac est trop lourd.');return render();}
+ give('outre',-1);give('eau_t');pass(1);log('Tu remplis une outre d’eau trouble.');
+ if(checkDeath())return;reveal();save();render();water();
+}
+function water(){
+ const n=count('outre');
+ modal('💧 Rivière',`<p>Outres vides : <b>${n}</b>${n?'':'. Il t’en faut une pour emporter de l’eau (1 cuir, ou en fouillant ruines et camps).'}</p>`,[['Boire sur place (risqué)',drinkRiver],['Remplir une outre',fillOne,'hi',!n],['Fermer',close]]);
+}
+function craft(res,need,needFire){
+ if(!canCraft(res,need,needFire))return;
+ for(const id in need)give(id,-need[id]);
+ pass(1);
+ if(res==='feu'){tile().fire=G.time+14;log('🔥 Un feu crépite sur cette case.');}
+ else{give(res);autoEquip(res);if(res==='potion')give('outre');log('Fabriqué : '+I[res].n+'.');}
+ reveal();if(checkDeath())return;save();render();crafting();
+}
+const canCraft=(res,need,f)=>(!f||fire())&&(res!=='feu'||count('silex'))&&Object.entries(need).every(([id,n])=>count(id)>=n)&&!(['sac','armure','couchage','glaive','lance'].includes(res)&&count(res));
+
+/* ---------- rencontres ---------- */
+function encounter(){
+ const x=tile().t;
+ const id=x==='crypte'?'revenant':x==='foret'?pick(['loup','loup','sanglier','brigand']):x==='ruine'||x==='camp'?pick(['brigand','loup','revenant']):pick(night()?['loup','revenant']:['loup','brigand','sanglier']);
+ const f=FOES[id],z=1+Math.min(.6,.04*Math.floor(G.time/24)),pv=Math.round(f.pv*z); // +4 % par jour, plafonné à +60 %
+ foe={...f,pv,max:pv,atk:Math.round(f.atk*z),next:0,on:false};
+ save();render();meet();
+}
+function meet(){
+ modal(`${foe.i} ${foe.n}`,'<p>Une menace approche. Elle ne t’a pas encore repéré.</p>',[
+  ['Attaquer par surprise',()=>{foe.pv-=10+atk();combat('Tu frappes le premier.');},'hi'],
+  ['Se cacher',()=>{if(ch(tile().t==='foret'?.75:.5)){log('Tu restes immobile. La menace s’éloigne.');foe=null;close();end();}else combat('Tu es repéré !');}],
+  ['Fuir',()=>flee()]
+ ]);
+}
+function flee(){
+ if(ch(G.rep>30?.7:.4)){G.rep=Math.max(0,G.rep-12);log('Tu t’échappes à bout de souffle.');foe=null;close();end();}
+ else foeTurn('Impossible de fuir.',1);
+}
+function combat(msg,resume){
+ if(foe.pv<=0){
+  const got=[];for(const id in foe.loot){give(id,foe.loot[id]);got.push(I[id].n+' ×'+foe.loot[id]);}
+  log(`${foe.n} vaincu. Butin : ${got.join(', ')}.`);foe=null;pass(1);close();return end();
+ }
+ if(!resume){foe.on=true;foe.next=ch(.3)?1:0;}
+ save();render();
+ const b=[['Frapper',()=>{const d=6+rnd(7)+atk();if(ch(.85)){foe.pv-=d;foeTurn(`Tu infliges ${d} dégâts.`,1);}else foeTurn('Tu manques ton coup.',1);},'hi'],
+  ['Coup puissant (−10 énergie)',()=>{G.rep-=10;const d=(10+rnd(8)+atk())*1.4|0;if(ch(.6)){foe.pv-=d;foeTurn(`Coup brutal : ${d} dégâts.`,1);}else foeTurn('Ton élan te déséquilibre.',1.25);},'',G.rep<10],
+  ['Parer et riposter (−5 énergie)',()=>{G.rep-=5;const big=foe.next;const d=big?8+atk():2;foe.pv-=d;foeTurn(big?`Tu pares le grand coup et ripostes (${d}).`:`Tu restes en garde (${d} dégâts).`,big?.25:.5);},'',G.rep<5]];
+ if(count('feu_s'))b.push(['🔥 Parchemin de flammes',()=>{give('feu_s',-1);if(ch(.8)){foe.pv-=45;foeTurn('Les flammes l’engloutissent (45).',1);}else{G.pv-=18;foeTurn('Le sort t’explose au visage (−18).',1);}}]);
+ if(count('bandage'))b.push(['Se bander',()=>{give('bandage',-1);G.pv=Math.min(100,G.pv+12);G.bleed=false;foeTurn('Tu panses tes plaies.',1);}]);
+ b.push(['Fuir',()=>flee()]);
+ modal(`${foe.i} ${foe.n}`,`<p>${msg}</p><p>Ennemi : <b>${Math.max(0,foe.pv)}/${foe.max}</b> · Toi : <b>${Math.round(G.pv)} PV</b></p><p style="color:var(--gold)">${foe.next?'⚠️ Il prend son élan pour un grand coup !':'Il te jauge.'}</p>`,b);
+}
+function foeTurn(msg,mult){
+ if(foe.pv>0&&mult){
+  if(ch(.8)){const d=Math.max(1,Math.round((foe.atk*(foe.next?1.8:1)+rnd(5)-2-(worn('torse')?I.armure.def:0))*mult));G.pv-=d;msg+=` Tu subis ${d}.`;if(!G.bleed&&ch(foe.next?.35:.1)){G.bleed=true;msg+=' Tu saignes !';}}
+  else msg+=' Son attaque te manque.';
+ }
+ if(G.pv<=0){close();return checkDeath(`${foe.n} t’a terrassé.`);}
+ combat(msg);
+}
+function merchant(){
+ save();render();
+ const deals=[['ferraille',2,'eau_p',2],['cuir',1,'pain',3],['herbe',3,'bandage',2],['cristal',1,'potion',1],['bois',3,'tissu',2]];
+ const show=()=>modal('🧺 Colporteur','<p>« Du troc, l’ami ? L’or ne vaut plus rien. »</p>',deals.map(([a,n,b,m])=>[`${n} ${I[a].n} → ${m} ${I[b].n}`,()=>{if(count(a)>=n){give(a,-n);give(b,m);log(`Troc : ${I[b].n} ×${m}.`);save();render();}show();},'',count(a)<n]).concat([['Reprendre la route',()=>{close();end();},'hi']]));
+ show();
+}
+
+/* ---------- interface ---------- */
+function modal(title,html,btns){
+ const s=$('sheet');s.innerHTML=`<h2>${title}</h2>${html}<div class="stack"></div>`;
+ for(const[label,fn,cls,off]of btns){const b=document.createElement('button');b.textContent=label;b.className=cls||'';b.disabled=!!off;b.onclick=fn;s.lastChild.appendChild(b);}
+ $('modal').style.display='flex';
+}
+function close(){$('modal').style.display='none';}
+function listSheet(title,head,rows){
+ modal(title,head,[['Fermer',close]]);
+ const s=$('sheet'),end_=s.lastChild;
+ for(const[name,desc,label,fn,off,label2,fn2]of rows){
+  const d=document.createElement('div');d.className='row';d.innerHTML=`<div>${name}<small>${desc}</small></div>`;
+  for(const[l,f,o]of[[label,fn,off],[label2,fn2]]){if(!l)continue;const b=document.createElement('button');b.textContent=l;b.disabled=!!o;b.onclick=f;d.appendChild(b);}
+  s.insertBefore(d,end_);
+ }
+}
+function inventory(){
+ const refresh=()=>{save();render();inventory();};
+ const rows=Object.entries(G.inv).map(([id,n])=>{const it=I[id],use=it.food||it.water||it.heal,slot=SLOT[id],on=slot&&G.eq[slot]===id;
+  const desc=it.d||[it.food&&`faim +${it.food}`,it.water&&`soif +${it.water}`,it.heal&&`PV +${it.heal}`,it.risk&&'risqué'].filter(Boolean).join(', ')||'Matériau';
+  const name=`${it.n}${n>1?' ×'+n:''}${on?' <b style="color:var(--gold)">· équipé</b>':''}`;
+  const drop=()=>{give(id,-1);if(it.water)give('outre');refresh();};
+  if(slot)return[name,desc,on?'Retirer':'Équiper',()=>{G.eq[slot]=on?null:id;refresh();},false,'Jeter',drop];
+  if(use)return[name,desc,it.water?'Boire':'Utiliser',()=>useItem(id),false,it.water?'Vider':'Jeter',drop];
+  return[name,desc,'Jeter',drop];});
+ listSheet('Sac',`<p>Poids : ${weight()} / ${cap()}</p><p>${gearLine()}</p>`,rows);
+}
+function gearLine(){
+ const a=worn('arme'),t=worn('torse'),d=worn('dos');
+ return[`🗡️ ${a?I[a].n+' (+'+I[a].atk+')':'mains nues'}`,`🛡️ ${t?I[t].n+' (−'+I[t].def+')':'aucune armure'}`,`🎒 ${d?I[d].n:'petit sac'}`,
+  G.torch?`🔥 torche (${G.torch} h)`:'',count('couchage')?'🛏️ couchage':''].filter(Boolean).join(' · ');
+}
+function crafting(){
+ const rows=RECIPES.map(([res,need,f,note])=>{
+  const name=res==='feu'?'Feu de camp':I[res].n;
+  const desc=Object.entries(need).map(([id,n])=>`${I[id].n} ${count(id)}/${n}`).join(' · ')+(f?' · 🔥 feu requis':'')+(note?' · '+note:'');
+  return[name,desc,'Créer',()=>craft(res,need,f),!canCraft(res,need,f)];
+ }).sort((a,b)=>a[4]-b[4]);
+ listSheet('Fabrication',`<p>${fire()?'🔥 Feu allumé ici.':'Aucun feu sur cette case.'}</p>`,rows);
+}
+function menu(){
+ modal('Menu','<p>Partie sauvegardée sur cet appareil.</p><p><small>Astuces : monte sur une colline pour voir loin. Pare quand l’ennemi prend son élan. Fais bouillir l’eau trouble.</small></p>',[['Reprendre',close,'hi'],['Abandonner et recommencer',()=>modal('Recommencer ?','<p>La partie en cours sera effacée.</p>',[['Oui, effacer',newGame],['Annuler',close,'hi']])]]);
+}
+function render(){
+ const h=G.time%24;
+ $('top').innerHTML=`<span>Jour ${Math.floor(G.time/24)+1} · ${h} h ${night()?'🌙':'☀️'}</span><span><b>Sceau ${G.sig}/3</b>${G.bleed?' · 🩸':''}</span>`;
+ $('bars').innerHTML=[['PV',G.pv,'#c9503c'],['Satiété',G.faim,'#d9a441'],['Eau',G.soif,'#4f9cc4'],['Énergie',G.rep,'#8fb05a']].map(([n,v,c])=>`<div class="bar">${n} ${Math.max(0,Math.round(v))}<i><s style="width:${Math.max(0,v)}%;background:${c}"></s></i></div>`).join('');
+ $('gear').textContent=gearLine();
+ const S=30,W=Math.sqrt(3)*S,pos=(q,r)=>[W*(q+r/2),1.5*S*r];
+ const[cx,cy]=pos(G.q,G.r),svg=$('map');let out='';
+ svg.setAttribute('viewBox',`${cx-W*3} ${cy-S*5} ${W*6} ${S*10}`);
+ for(const key in G.map){
+  const x=G.map[key];if(!x.seen)continue;const[q,r]=key.split(',').map(Number);
+  if(dist(q,r,G.q,G.r)>7)continue;
+  const[px,py]=pos(q,r),pts=[0,1,2,3,4,5].map(i=>{const a=Math.PI/180*(60*i-30);return`${(px+S*Math.cos(a)).toFixed(1)},${(py+S*Math.sin(a)).toFixed(1)}`;}).join(' ');
+  const adj=dist(q,r,G.q,G.r)===1&&T[x.t].h;
+  out+=`<g data-q="${q}" data-r="${r}" opacity="${x.vis?1:.45}"><polygon class="hex${adj?' near':''}" points="${pts}" fill="${T[x.t].c}"/>`;
+  const here=q===G.q&&r===G.r,icon=here?'🧝':x.fire>G.time?'🔥':T[x.t].i;
+  if(icon)out+=`<text x="${px}" y="${py+8}" font-size="23" text-anchor="middle" pointer-events="none">${icon}</text>`;
+  out+='</g>';
+ }
+ svg.innerHTML=out;
+ const x=tile(),left=T[x.t].s-(x.n||0);
+ $('here').innerHTML=`<b>${T[x.t].n}</b> · ${left>0?left+' fouille(s) possible(s)':'rien de plus à trouver'}${fire()?' · 🔥':''}${near('eau')?' · rivière proche':''}`;
+ $('log').innerHTML=G.log.map(m=>`<p>${m}</p>`).join('');$('log').scrollTop=0;
+ const acts=$('acts');acts.innerHTML='';
+ for(const[label,fn,off]of[['🔍 Fouiller',search,left<=0],['🎒 Sac',inventory],['⚒️ Fabriquer',crafting],['💤 Dormir',sleep],['💧 Eau',water,!near('eau')],['☰ Menu',menu]]){
+  const b=document.createElement('button');b.textContent=label;b.disabled=!!off||G.over;b.onclick=fn;acts.appendChild(b);
+ }
+}
+$('map').addEventListener('click',e=>{const g=e.target.closest('g[data-q]');if(g)move(+g.dataset.q,+g.dataset.r);});
+function upgrade(){
+ if(G.v>=2)return;G.v=2;G.eq={};for(const id of['couteau','lance','glaive','armure','sac'])if(count(id))autoEquip(id);
+ let extra=count('eau_t')+count('eau_p')-2;const free=Math.max(0,-extra);
+ for(const id of['eau_t','eau_p']){const n=Math.min(Math.max(0,extra),count(id));if(n){give(id,-n);extra-=n;}}
+ if(free)give('outre',free);
+ log('Mise à jour : l’eau se transporte désormais dans des outres (2 au départ).');save();
+}
+G=load();
+if(G){
+ foe=G.foe||null;upgrade();reveal();render();
+ if(foe)foe.on?combat('Le combat reprend.',true):meet();
+}else newGame();
+</script>
+</body>
+</html>
