@@ -86,11 +86,11 @@ const T={
 };
 /* n: nom, w: poids, d: description ; use: effet */
 const I={
- bois:{n:'Bois',w:1},silex:{n:'Silex',w:1},herbe:{n:'Herbes',w:.2},tissu:{n:'Tissu',w:.5},cuir:{n:'Cuir',w:1},
- ferraille:{n:'Ferraille',w:1.5},fiole:{n:'Fiole vide',w:.3},parchemin:{n:'Parchemin vierge',w:.1},cristal:{n:'Cristal d’arcane',w:.5},
+ bois:{n:'Bois',w:1},silex:{n:'Silex',w:.5},herbe:{n:'Herbes',w:.2},tissu:{n:'Tissu',w:.3},cuir:{n:'Cuir',w:.8},
+ ferraille:{n:'Ferraille',w:1},fiole:{n:'Fiole vide',w:.3},parchemin:{n:'Parchemin vierge',w:.1},cristal:{n:'Cristal d’arcane',w:.5},
  outre:{n:'Outre vide',w:.2,d:'Récipient : se remplit à la rivière'},
- pain:{n:'Pain rassis',w:.5,food:25},baies:{n:'Baies',w:.3,food:12,water:6},champi:{n:'Champignons',w:.3,food:18,risk:.35},
- viande:{n:'Viande crue',w:1,food:20,risk:.45},grillee:{n:'Viande grillée',w:.8,food:50},
+ pain:{n:'Pain rassis',w:.4,food:25},baies:{n:'Baies',w:.3,food:12,water:6},champi:{n:'Champignons',w:.3,food:18,risk:.35},
+ viande:{n:'Viande crue',w:.6,food:20,risk:.45},grillee:{n:'Viande grillée',w:.5,food:50},
  eau_t:{n:'Outre d’eau trouble',w:1,water:40,risk:.3},eau_p:{n:'Outre d’eau bouillie',w:1,water:45},
  bandage:{n:'Bandage',w:.2,heal:12,stop:1,d:'PV +12, arrête le saignement, soigne une blessure légère'},
  attelle:{n:'Attelle',w:.5,d:'Réduit une blessure grave (fenêtre Équipement)'},potion:{n:'Potion de soin',w:.5,heal:45,stop:1,d:'PV +45, atténue toutes les blessures'},
@@ -251,7 +251,7 @@ function end(){ // fin d'action
 function move(q,r){
  if(G.over)return;const x=G.map[k(q,r)];if(!x||dist(q,r,G.q,G.r)!==1)return;
  if(!T[x.t].h){log(x.t==='eau'?'La rivière est trop forte pour être traversée.':'La paroi est infranchissable.');return render();}
- let h=T[x.t].h;const over=weight()-cap();if(over>0){h+=2*Math.ceil(over/5);log('Surchargé, tu avances à peine.');}
+ let h=T[x.t].h;const over=weight()-cap();if(over>0){h+=Math.ceil(over/4);log('Surchargé, tu avances à peine.');}
  if(G.bl.jambeG>1||G.bl.jambeD>1)h++;
  G.q=q;G.r=r;pass(h);log(`${T[x.t].n} (${h} h de marche).`);
  if(!G.torch&&count('torche')&&night()){give('torche',-1);G.torch=10;log('Tu allumes une torche.');}
