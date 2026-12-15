@@ -387,16 +387,22 @@ function merchant(){
 }
 
 /* ---------- interface ---------- */
+let soft=false; // la fenêtre ouverte peut-elle se fermer en touchant à côté ?
 function modal(title,html,btns){
+ soft=btns.some(b=>b[1]===close);
  const s=$('sheet');s.innerHTML=`<h2>${title}</h2>${html}<div class="stack"></div>`;
  for(const[label,fn,cls,off]of btns){const b=document.createElement('button');b.textContent=label;b.className=cls||'';b.disabled=!!off;b.onclick=fn;s.lastChild.appendChild(b);}
  $('modal').style.display='flex';
 }
 function close(){$('modal').style.display='none';}
+$('modal').addEventListener('click',e=>{if(soft&&e.target.id==='modal')close();});
+addEventListener('keydown',e=>{if(soft&&e.key==='Escape')close();});
 function listSheet(title,head,rows){
  modal(title,head,[['Fermer',close]]);
  const s=$('sheet'),end_=s.lastChild;
- for(const[name,desc,label,fn,off,label2,fn2]of rows){
+ for(const row of rows){
+  if(typeof row==='string'){const h=document.createElement('h3');h.innerHTML=row;s.insertBefore(h,end_);continue;}
+  const[name,desc,label,fn,off,label2,fn2]=row;
   const d=document.createElement('div');d.className='row';d.innerHTML=`<div>${name}<small>${desc}</small></div>`;
   for(const[l,f,o]of[[label,fn,off],[label2,fn2]]){if(!l)continue;const b=document.createElement('button');b.textContent=l;b.disabled=!!o;b.onclick=f;d.appendChild(b);}
   s.insertBefore(d,end_);
@@ -408,15 +414,23 @@ function describe(id){
  if(it.slot)return[it.q===2&&I[it.b].n,it.b?[it.atk&&`Dégâts +${it.atk}`,it.def&&`Défense ${it.def}`].filter(Boolean).join(', '):it.d,...props(id),reqLine(id)].filter(Boolean).join(' · ');
  return it.d||[it.food&&`faim +${it.food}`,it.water&&`soif +${it.water}`,it.heal&&`PV +${it.heal}`,it.risk&&'risqué'].filter(Boolean).join(', ')||'Matériau';
 }
+const kg=w=>(Math.round(w*10)/10).toLocaleString('fr');
+const CATS=['Équipement','Soins','Nourriture et boisson','Matériaux','Divers'];
+const catOf=id=>{const it=item(id);return it.slot?0:it.heal||id==='attelle'?1:it.food||it.water?2:RECIPES.some(r=>r[1][id])?3:4;};
 function inventory(){
- const refresh=()=>{save();render();inventory();};
- const rows=Object.entries(G.inv).map(([id,n])=>{const it=item(id),use=it.food||it.water||it.heal,flask=it.water&&!it.food,on=isOn(id);
+ const refresh=()=>{save();render();inventory();},groups=CATS.map(()=>[]);
+ for(const[id,n]of Object.entries(G.inv)){const it=item(id),use=it.food||it.water||it.heal,flask=it.water&&!it.food,on=isOn(id);
   const name=`${nm(id)}${n>1?' ×'+n:''}${on?' <b style="color:var(--gold)">· équipé</b>':''}`;
+  const desc=`<b>⚖ ${n>1?`${kg(it.w)} ×${n} = ${kg(it.w*n)}`:kg(it.w)}</b> · ${describe(id)}`;
   const drop=()=>{give(id,-1);if(flask)give('outre');refresh();};
-  if(it.slot)return[name,describe(id),on?'Retirer':'Équiper',()=>{if(on)G.eq[on]=null;else equip(id);refresh();},!on&&!canWear(id),'Jeter',drop];
-  if(use)return[name,describe(id),it.food?'Manger':it.water?'Boire':'Utiliser',()=>useItem(id),false,flask?'Vider':'Jeter',drop];
-  return[name,describe(id),'Jeter',drop];});
- listSheet('Sac',`<p>Poids : ${weight()} / ${cap()}</p><p>${gearLine()}</p>`,rows);
+  const row=it.slot?[name,desc,on?'Retirer':'Équiper',()=>{if(on)G.eq[on]=null;else equip(id);refresh();},!on&&!canWear(id),'Jeter',drop]
+   :use?[name,desc,it.food?'Manger':it.water?'Boire':'Utiliser',()=>useItem(id),false,flask?'Vider':'Jeter',drop]
+   :[name,desc,'Jeter',drop];
+  groups[catOf(id)].push([!on,it.n,row,it.w*n]);}
+ const rows=[];
+ groups.forEach((g,i)=>{if(!g.length)return;g.sort((a,b)=>a[0]-b[0]||a[1].localeCompare(b[1],'fr'));
+  rows.push(`${CATS[i]} · ⚖ ${kg(g.reduce((t,x)=>t+x[3],0))}`,...g.map(x=>x[2]));});
+ listSheet('Sac',`<p>Poids : <b class="${weight()>cap()?'ko':''}">${kg(weight())} / ${cap()}</b>${weight()>cap()?' · surchargé':''}</p><p>${gearLine()}</p>`,rows);
 }
 function gearLine(){
  const a=worn('arme'),d=worn('dos'),df=['tete','torse','brasG','jambeG'].map(armor);
@@ -440,7 +454,7 @@ function bodySvg(){
 function slotSheet(s){
  const go=()=>{save();render();equipment();};
  const rows=Object.keys(G.inv).filter(id=>slotsOf(id).includes(s)).map(id=>{const on=G.eq[s]===id;
-  return[nm(id)+(on?' <b style="color:var(--gold)">· équipé</b>':''),describe(id),on?'Retirer':'Équiper',()=>{if(on)G.eq[s]=null;else equip(id,s);go();},!on&&!canWear(id)];});
+  return[nm(id)+(on?' <b style="color:var(--gold)">· équipé</b>':''),`⚖ ${kg(item(id).w)} · ${describe(id)}`,on?'Retirer':'Équiper',()=>{if(on)G.eq[s]=null;else equip(id,s);go();},!on&&!canWear(id)];});
  listSheet(`${SLOTS[s][0]} ${SLOTS[s][1]}`,rows.length?'':'<p>Rien dans ton sac ne va ici.</p>',rows);
  const b=$('sheet').lastChild.lastChild;b.textContent='Retour';b.onclick=equipment;
 }
@@ -455,7 +469,7 @@ function stats(){
 function crafting(){
  const rows=RECIPES.map(([res,need,f,note])=>{
   const name=res==='feu'?'Feu de camp':I[res].n;
-  const desc=Object.entries(need).map(([id,n])=>`${I[id].n} ${count(id)}/${n}`).join(' · ')+(f?' · 🔥 feu requis':'')+(note?' · '+note:'')+(I[res]?.slot&&I[res].d?' · '+I[res].d:'')+(I[res]?.req?' · '+reqLine(res):'');
+  const desc=Object.entries(need).map(([id,n])=>`${I[id].n} ${count(id)}/${n}`).join(' · ')+(f?' · 🔥 feu requis':'')+(note?' · '+note:'')+(I[res]?.slot&&I[res].d?' · '+I[res].d:'')+(I[res]?.req?' · '+reqLine(res):'')+(I[res]?` · ⚖ ${kg(I[res].w)}`:'');
   return[name,desc,'Créer',()=>craft(res,need,f),!canCraft(res,need,f)];
  }).sort((a,b)=>a[4]-b[4]);
  listSheet('Fabrication',`<p>${fire()?'🔥 Feu allumé ici.':'Aucun feu sur cette case.'}</p>`,rows);
