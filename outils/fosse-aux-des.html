@@ -521,13 +521,13 @@
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); diceSwitch.click(); }
   });
 
-  function showResult(notation, total, breakdown) {
+  function showResult(notation, total, breakdown, des) {
     resultTitle.textContent = notation;
     resultTotal.textContent = total;
     resultTotal.classList.remove('crit', 'fumble');
-    const single20 = /^1d20$/i.test(notation.trim());
-    if (single20 && total === 20) resultTotal.classList.add('crit');
-    if (single20 && total === 1) resultTotal.classList.add('fumble');
+    const single20 = /^1d20([+-]|$)/i.test(notation.trim());
+    if (single20 && des[0] === 20) resultTotal.classList.add('crit');
+    if (single20 && des[0] === 1) resultTotal.classList.add('fumble');
     resultDetail.textContent = breakdown;
     resultCard.classList.add('show');
     hero.classList.add('faded');
@@ -554,7 +554,7 @@
       rolls.push(v);
       sum += v;
     }
-    return { total: sum, breakdown: rolls.join(' + ') + (mod ? ` (${mod > 0 ? '+' : ''}${mod})` : '') };
+    return { total: sum, des: rolls, breakdown: rolls.join(' + ') + (mod ? ` (${mod > 0 ? '+' : ''}${mod})` : '') };
   }
 
   let isRolling = false;
@@ -573,7 +573,7 @@
 
     if (simpleMode || !ready) {
       const res = fallbackRoll(notation);
-      if (res) showResult(notation, res.total, res.breakdown);
+      if (res) showResult(notation, res.total, res.breakdown, res.des);
       return;
     }
 
@@ -581,15 +581,16 @@
     setDiceButtonsDisabled(true);
     try {
       const results = await diceBox.roll(notation);
-      const total = results.reduce((acc, g) => acc + g.value, 0);
-      const rollsFlat = results.flatMap(g => g.rolls ? g.rolls.map(r => r.value) : []);
-      const mod = results.reduce((acc, g) => acc + (g.modifier || 0), 0);
+      // dice-box renvoie un objet par dé, sans le modificateur : on l'ajoute ici.
+      const rollsFlat = results.map(d => d.value);
+      const mod = parseInt(notation.match(NOTATION_RE)[3] || 0, 10);
+      const total = rollsFlat.reduce((a, v) => a + v, mod);
       const breakdown = rollsFlat.join(' + ') + (mod ? ` (${mod > 0 ? '+' : ''}${mod})` : '');
-      showResult(notation, total, breakdown);
+      showResult(notation, total, breakdown, rollsFlat);
     } catch (err) {
       console.error('dice-box roll failed for this throw, using a plain roll instead', err);
       const res = fallbackRoll(notation);
-      if (res) showResult(notation, res.total, res.breakdown);
+      if (res) showResult(notation, res.total, res.breakdown, res.des);
     } finally {
       isRolling = false;
       setDiceButtonsDisabled(false);
